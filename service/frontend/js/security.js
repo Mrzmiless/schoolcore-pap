@@ -11,6 +11,13 @@
   let timer;
   let unlocked = false;
   let generation = 0;
+  let statusKey = '';
+
+  function setStatus(key = '') {
+    // Guardar a chave permite traduzir novamente quando o idioma muda.
+    statusKey = key;
+    status.textContent = key ? translate(key) : '';
+  }
 
   function reset(message = '') {
     // Invalida respostas atrasadas e limpa passwords dos campos.
@@ -20,15 +27,16 @@
     controls.hidden = true;
     unlock.hidden = false;
     current.value = email.value = password.value = confirm.value = '';
-    status.textContent = translate(message);
+    setStatus(message);
   }
+  window.addEventListener('schoolcore:language', () => setStatus(statusKey));
   function lock() {
     const wasUnlocked = unlocked;
     reset();
     // Mesmo se este pedido falhar, o servidor limita a duração do desbloqueio.
     if (wasUnlocked) fetch('../../api/security/lock', { method: 'POST', keepalive: true }).catch(() => {});
   }
-  section.addEventListener('toggle', () => { if (!section.open) lock(); });
+  section.addEventListener('schoolcore:section-leave', lock);
   window.addEventListener('pagehide', lock);
 
   async function post(path, data) {
@@ -45,12 +53,12 @@
     const button = unlock.querySelector('button');
     button.disabled = true;
     const attempt = generation;
-    status.textContent = translate('A verificar…');
+    setStatus('A verificar…');
     try {
       const response = await post('unlock', { password: current.value });
       current.value = '';
       // A secção pode ter sido fechada enquanto o servidor verificava a password.
-      if (attempt !== generation || !section.open) {
+      if (attempt !== generation || section.hidden) {
         if (response.ok) fetch('../../api/security/lock', { method: 'POST', keepalive: true }).catch(() => {});
         return;
       }
@@ -58,16 +66,16 @@
         const message = response.status === 403 ? await forbiddenMessage(response)
           : response.status === 429 ? 'Demasiadas tentativas. Aguarda e tenta novamente.'
           : response.status === 401 ? 'Password incorreta ou sessão expirada.' : 'Não foi possível verificar. Tenta novamente.';
-        if (attempt === generation) status.textContent = translate(message);
+        if (attempt === generation) setStatus(message);
         return;
       }
       unlocked = true;
       unlock.hidden = true;
       controls.hidden = false;
-      status.textContent = '';
-      timer = setTimeout(() => { lock(); status.textContent = translate('Acesso expirado. Confirma novamente a password.'); }, 300000);
+      setStatus();
+      timer = setTimeout(() => { lock(); setStatus('Acesso expirado. Confirma novamente a password.'); }, 300000);
       email.focus();
-    } catch (error) { if (attempt === generation) status.textContent = translate('Não foi possível contactar o servidor.'); }
+    } catch (error) { if (attempt === generation) setStatus('Não foi possível contactar o servidor.'); }
     finally { button.disabled = false; }
   });
   document.getElementById('security-email-form').addEventListener('submit', async (event) => {
@@ -81,13 +89,13 @@
       const data = await response.json();
       window.dispatchEvent(new CustomEvent('schoolcore:email-changed', { detail: data.email }));
       email.value = '';
-      status.textContent = translate('Email atualizado.');
-    } catch (error) { status.textContent = translate('Não foi possível alterar o email.'); }
+      setStatus('Email atualizado.');
+    } catch (error) { setStatus('Não foi possível alterar o email.'); }
     finally { button.disabled = false; }
   });
   document.getElementById('security-password-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (password.value !== confirm.value) { status.textContent = translate('As passwords não coincidem.'); return; }
+    if (password.value !== confirm.value) { setStatus('As passwords não coincidem.'); return; }
     if (!window.confirm(translate('Alterar a password e terminar todas as sessões?'))) return;
     const button = event.currentTarget.querySelector('button');
     button.disabled = true;
@@ -97,7 +105,7 @@
       if (!response.ok) throw new Error();
       reset();
       (window.self !== window.top ? window.top : window).location.replace('/pages/login/index.html');
-    } catch (error) { status.textContent = translate('Não foi possível confirmar a alteração. Tenta iniciar sessão com a nova password.'); }
+    } catch (error) { setStatus('Não foi possível confirmar a alteração. Tenta iniciar sessão com a nova password.'); }
     finally { button.disabled = false; }
   });
 })();

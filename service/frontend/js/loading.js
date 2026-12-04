@@ -11,32 +11,42 @@
   let previousFocus;
   let startedAt = 0;
   let generation = 0;
+  let overlayMessage = '';
 
   // Show connection and server errors without changing the original fetch response.
   let notice;
   let noticeText;
+  let noticeMessage;
+  let dismissNotice;
   function showNotice(message) {
     if (!notice) {
       notice = document.createElement('div');
       notice.className = 'schoolcore-notice';
       notice.setAttribute('role', 'alert');
       noticeText = document.createElement('p');
-      const dismiss = document.createElement('button');
-      dismiss.type = 'button';
-      dismiss.setAttribute('aria-label', translate('Dismiss notification'));
-      dismiss.textContent = '×';
-      dismiss.addEventListener('click', () => { notice.hidden = true; });
-      notice.append(noticeText, dismiss);
+      dismissNotice = document.createElement('button');
+      dismissNotice.type = 'button';
+      dismissNotice.setAttribute('aria-label', translate('Dismiss notification'));
+      dismissNotice.textContent = '×';
+      dismissNotice.addEventListener('click', () => { notice.hidden = true; });
+      notice.append(noticeText, dismissNotice);
       document.body.appendChild(notice);
     }
+    noticeMessage = message;
     noticeText.textContent = translate(message);
     notice.hidden = false;
   }
 
   const originalFetch = window.fetch;
   window.fetch = async function (input, init) {
-    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, document.baseURI);
-    const isApi = url.origin === window.location.origin && url.pathname.startsWith('/api/');
+    let isApi = false;
+    try {
+      const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, document.baseURI);
+      isApi = url.origin === window.location.origin && url.pathname.startsWith('/api/');
+    } catch (error) {
+      // Entradas inválidas continuam a falhar como falhariam no fetch nativo.
+      return originalFetch.call(this, input, init);
+    }
     try {
       const response = await originalFetch.call(this, input, init);
       // A notificação é informativa; quem chamou fetch continua a receber a resposta original.
@@ -55,6 +65,12 @@
   };
   window.addEventListener('online', () => {
     if (notice) notice.hidden = true;
+  });
+  window.addEventListener('schoolcore:language', () => {
+    if (dismissNotice) dismissNotice.setAttribute('aria-label', translate('Dismiss notification'));
+    if (backButton) backButton.textContent = translate('Back');
+    if (notice && !notice.hidden && noticeMessage) noticeText.textContent = translate(noticeMessage);
+    if (messageElement && overlayMessage) messageElement.textContent = translate(overlayMessage);
   });
 
   function createOverlay() {
@@ -101,7 +117,8 @@
       spinnerElement.hidden = false;
       errorIcon.hidden = true;
       backButton.hidden = true;
-      messageElement.textContent = message;
+      overlayMessage = message;
+      messageElement.textContent = translate(message);
       overlay.hidden = false;
       requestAnimationFrame(() => overlay.classList.add('is-visible'));
     },
@@ -116,7 +133,8 @@
       if (current !== generation) return;
       spinnerElement.hidden = true;
       errorIcon.hidden = false;
-      messageElement.textContent = message;
+      overlayMessage = message;
+      messageElement.textContent = translate(message);
       backButton.hidden = false;
       backButton.focus();
     },

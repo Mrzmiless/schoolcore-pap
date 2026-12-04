@@ -1,10 +1,18 @@
 """Aplicação FastAPI e cabeçalhos de segurança."""
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from . import api, pages
+from .errors import DatabaseError
 from .frontend_snapshot import frontend
 
 app = FastAPI(title='SchoolCore', docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.exception_handler(DatabaseError)
+async def database_unavailable(request: Request, error: DatabaseError):
+    # Um único ponto traduz falhas de armazenamento, em vez de repetir 503 em cada endpoint.
+    return JSONResponse({'detail': 'Database unavailable'}, status_code=503)
 
 
 @app.middleware('http')

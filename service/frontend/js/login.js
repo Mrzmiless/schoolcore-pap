@@ -5,6 +5,13 @@ try {
   }
 } catch (error) { /* Navigation still works when storage is unavailable. */ }
 const translate = (key) => window.schoolcoreI18n ? window.schoolcoreI18n.t(key) : key;
+const loginStatus = document.getElementById('login-status');
+let loginStatusKey = '';
+function setLoginStatus(key = '') {
+  loginStatusKey = key;
+  loginStatus.textContent = key ? translate(key) : '';
+}
+window.addEventListener('schoolcore:language', () => setLoginStatus(loginStatusKey));
 const languagePicker = document.getElementById('login-language');
 languagePicker.value = 'en';
 languagePicker.addEventListener('change', () => {
@@ -14,7 +21,7 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     document.body.classList.remove('auth-arriving');
     document.querySelector('#login-form button[type="submit"]').disabled = false;
-    document.getElementById('login-status').textContent = '';
+    setLoginStatus();
   }
 });
 
@@ -32,12 +39,11 @@ async function loginRequest(url, options = {}) {
 document.getElementById('login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  const status = document.getElementById('login-status');
   const button = form.querySelector('button[type="submit"]');
   if (button.disabled) return;
   button.disabled = true;
-  status.textContent = translate('Signing in…');
-  window.schoolcoreLoading.show(translate('Signing in…'));
+  setLoginStatus('Signing in…');
+  window.schoolcoreLoading.show('Signing in…');
   let navigating = false;
   let errorMessage = '';
   try {
@@ -52,7 +58,7 @@ document.getElementById('login-form').addEventListener('submit', async (event) =
       // Confirmar que o navegador aceitou o cookie antes de avançar.
       const session = await loginRequest('../../api/me', { cache: 'no-store' });
       if (session.ok) {
-        status.textContent = translate('Signed in. Opening the home page…');
+        setLoginStatus('Signed in. Opening the home page…');
         await window.schoolcoreLoading.wait();
         navigating = true;
         window.location.assign('../start/index.html');
@@ -77,8 +83,8 @@ document.getElementById('login-form').addEventListener('submit', async (event) =
       : 'Could not reach the server. Please try again.';
   } finally {
     if (!navigating) {
-      status.textContent = '';
-      await window.schoolcoreLoading.showError(translate(errorMessage));
+      setLoginStatus();
+      await window.schoolcoreLoading.showError(errorMessage);
     }
     button.disabled = false;
   }

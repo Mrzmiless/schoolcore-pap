@@ -83,6 +83,7 @@
     ['School information is coming soon', 'School information is coming soon', 'A informação escolar estará disponível brevemente'],
     ['Bar is coming soon', 'Bar is coming soon', 'O bar estará disponível brevemente'],
     ['Lunch booking is coming soon', 'Lunch booking is coming soon', 'A marcação de refeições estará disponível brevemente'],
+    ['SchoolCore App', 'SchoolCore App', 'SchoolCore'],
     ['SchoolCore — Home', 'SchoolCore — Home', 'SchoolCore — Início'],
     ['SchoolCore — Account', 'SchoolCore — Account', 'SchoolCore — Conta'],
     ['Login SC', 'Login SC', 'Iniciar sessão SC'],

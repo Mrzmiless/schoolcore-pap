@@ -5,19 +5,32 @@ import os
 from datetime import datetime, timezone
 
 import uvicorn
-from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from .app import app
 from .auth import hasher
 from .config import ROLES
 from .database import client, db, ensure_indexes
+from .errors import DatabaseError, DuplicateKeyError
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description='SchoolCore')
-    parser.add_argument('command', choices=['serve', 'create-user'], nargs='?', default='serve')
-    args = parser.parse_args()
-    if args.command == 'create-user':
+    parser.add_argument('command', choices=['serve', 'create-user', 'init-db'], nargs='?', default='serve')
+    args = parser.parse_args(argv)
+    if args.command == 'init-db':
+        path = db.path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            parser.error('A base de dados já existe; não será substituída.')
+        os.close(descriptor)
+        try:
+            ensure_indexes()
+        except DatabaseError:
+            parser.error('Não foi possível inicializar a base de dados.')
+        print(f'Base de dados criada: {path}')
+    elif args.command == 'create-user':
         # Recolher e validar os dados antes de escrever qualquer coisa na base.
         username = input('Username: ').strip()
         first_name = input('Primeiro nome: ').strip()
@@ -57,15 +70,15 @@ def main():
                                  'is_first_login_done': False, 'created_at': datetime.now(timezone.utc)})
         except DuplicateKeyError:
             parser.error('Este utilizador já existe.')
-        except PyMongoError:
-            parser.error('Não foi possível ligar ao MongoDB.')
+        except DatabaseError:
+            parser.error('Não foi possível aceder à base de dados.')
         print('Utilizador criado.')
     else:
         # Falhar logo no arranque evita anunciar uma app sem base de dados acessível.
         try:
             ensure_indexes()
-        except PyMongoError:
-            parser.error('Não foi possível ligar ao MongoDB.')
+        except DatabaseError:
+            parser.error('Não foi possível aceder à base de dados.')
         try:
             uvicorn.run(app, host=os.getenv('HOST', '127.0.0.1'),
                         port=int(os.getenv('PORT', '8080')), timeout_graceful_shutdown=5,

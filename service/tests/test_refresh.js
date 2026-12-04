@@ -63,6 +63,18 @@ test('downward gesture at the top shows feedback and refreshes once', () => {
   app.timers[0]();
   assert.equal(app.reloads, 1);
 });
+test('a reload that never happens does not disable later pull gestures', () => {
+  const app = setup();
+  app.start();
+  app.move(10, 100);
+  app.handlers.touchend();
+  assert.equal(app.timers.length, 2);
+  app.timers[1]();
+  app.start();
+  app.move(10, 100);
+  app.handlers.touchend();
+  assert.equal(app.timers.length, 4);
+});
 test('embedded pages request a refresh from their parent', () => {
   const app = setup({ embedded: true });
   app.start();

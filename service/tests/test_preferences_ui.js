@@ -9,7 +9,7 @@ const preferencesSource = fs.readFileSync(path.join(__dirname, '..', 'frontend',
 const defaults = { theme: 'normal', navbar_blur: true, motion: 'system', text_size: 'normal', language: 'en' };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function setup() {
+function setup({ preferences = defaults, failed = () => false, reload } = {}) {
   const elements = {};
   const requests = [];
   const previews = [];
@@ -23,14 +23,15 @@ function setup() {
     getAttribute(name) { return this.attributes[name]; }
   }
   const get = id => elements[id] ||= new Element();
-  const sections = [new Element(), new Element()];
-  const document = { getElementById: get, querySelectorAll: () => sections, documentElement: { dataset: {} } };
+  const document = { getElementById: get, documentElement: { dataset: {} } };
   const parent = { postMessage: message => messages.push(message) };
   const window = {
     parent, top: parent, self: {}, confirm: () => true, addEventListener() {}, matchMedia: () => ({ matches: false }),
     schoolcorePreferences: {
       defaults,
-      ready: Promise.resolve({ ...defaults }),
+      ready: Promise.resolve({ ...preferences }),
+      failed,
+      reload: reload || (() => Promise.resolve({ ...preferences })),
       apply: preferences => { previews.push({ ...preferences }); return preferences; }
     }
   };
@@ -41,7 +42,7 @@ function setup() {
   const setTimeout = (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; };
   const clearTimeout = id => timers.delete(id);
   vm.runInNewContext(source, { document, window, fetch, setTimeout, clearTimeout, location: { origin: 'https://school.test' } });
-  return { get, sections, requests, previews, messages, timers, document, window };
+  return { get, requests, previews, messages, timers, document, window };
 }
 
 test('private values remain out of the DOM until revealed and are removed after concealment', async () => {
@@ -92,19 +93,6 @@ test('system reduced motion also hides the value immediately', async () => {
   assert.equal(app.timers.size, 0);
 });
 
-test('account sections start closed and opening one closes the other', async () => {
-  const app = setup();
-  await flush();
-  assert.equal(app.sections[0].open, false);
-  assert.equal(app.sections[1].open, false);
-  app.sections[0].open = true;
-  app.sections[0].handlers.toggle();
-  app.sections[1].open = true;
-  app.sections[1].handlers.toggle();
-  assert.equal(app.sections[0].open, false);
-  assert.equal(app.sections[1].open, true);
-});
-
 test('rapid preference changes are previewed and saved in order', async () => {
   const app = setup();
   await flush();
@@ -139,6 +127,52 @@ test('a failed save restores the last confirmed preferences', async () => {
   assert.match(app.get('preferences-status').textContent, /Não foi possível guardar/);
 });
 
+test('a failed save does not discard an edit made while the request was in flight', async () => {
+  const app = setup();
+  await flush();
+  app.get('setting-theme').value = 'light';
+  app.get('preferences-form').handlers.change();
+  app.get('setting-theme').value = 'amoled';
+  app.get('preferences-form').handlers.change();
+  app.requests[0].reject(new Error('network failure'));
+  await flush();
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.get('setting-theme').value, 'amoled');
+  assert.equal(app.previews.at(-1).theme, 'amoled');
+  assert.match(app.get('preferences-status').textContent, /Não foi possível guardar/);
+});
+
+test('a failed initial load keeps settings disabled and offers a working retry', async () => {
+  let failed = true;
+  const app = setup({
+    failed: () => failed,
+    reload: () => {
+      failed = false;
+      return Promise.resolve({ ...defaults, theme: 'light' });
+    }
+  });
+  await flush();
+  assert.notEqual(app.get('preferences-fields').disabled, false);
+  assert.equal(app.get('retry-preferences').hidden, false);
+  assert.match(app.get('preferences-status').textContent, /Não foi possível carregar/);
+  await app.get('retry-preferences').handlers.click();
+  assert.equal(app.get('preferences-fields').disabled, false);
+  assert.equal(app.get('retry-preferences').hidden, true);
+  assert.equal(app.get('setting-theme').value, 'light');
+  assert.equal(app.get('preferences-status').textContent, '');
+});
+
+test('a response that omits fields still confirms what the client sent', async () => {
+  const app = setup();
+  await flush();
+  app.get('setting-theme').value = 'amoled';
+  app.get('preferences-form').handlers.change();
+  app.requests[0].resolve({ ok: true, json: async () => ({ theme: 'amoled' }) });
+  await flush();
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.get('preferences-status').textContent, 'Guardado.');
+});
+
 test('reset restores and saves the defaults after confirmation', async () => {
   const app = setup();
   await flush();
@@ -167,6 +201,25 @@ test('a delayed initial load does not overwrite a newer theme preview', async ()
   assert.equal(document.documentElement.dataset.theme, 'amoled');
   assert.equal(document.documentElement.dataset.blur, 'off');
   assert.equal(meta.content, '#000000');
+});
+
+test('a failed preferences request resolves safely and exposes a retry', async () => {
+  let calls = 0;
+  const fetch = async () => {
+    calls++;
+    if (calls === 1) throw new Error('offline');
+    return { ok: true, json: async () => ({ ...defaults, theme: 'light' }) };
+  };
+  const document = { documentElement: { dataset: {} }, querySelector: () => null };
+  const window = { addEventListener() {} };
+  vm.runInNewContext(preferencesSource, { document, window, fetch });
+  const fallback = await window.schoolcorePreferences.ready;
+  for (const [key, value] of Object.entries(defaults)) assert.equal(fallback[key], value);
+  assert.equal(window.schoolcorePreferences.failed(), true);
+  const retried = await window.schoolcorePreferences.reload();
+  assert.equal(retried.theme, 'light');
+  assert.equal(window.schoolcorePreferences.failed(), false);
+  assert.equal(document.documentElement.dataset.theme, 'light');
 });
 
 test('an origin rejection explains the server configuration and restores preferences', async () => {
@@ -223,4 +276,30 @@ test('embedded preferences only accept messages from their same-origin parent', 
   assert.equal(window.schoolcorePreferences.current(), undefined);
   send('https://school.test', parent);
   assert.equal(window.schoolcorePreferences.current().language, 'pt-PT');
+});
+
+test('embedded context waits for parent preferences instead of fetching immediately', async () => {
+  let calls = 0;
+  const timers = [];
+  const handlers = {};
+  const parent = {};
+  const document = { documentElement: { dataset: {} }, querySelector: () => null };
+  const window = {
+    parent, location: { origin: 'https://school.test' },
+    addEventListener: (name, handler) => { handlers[name] = handler; },
+    setTimeout: fn => { timers.push(fn); return timers.length; }
+  };
+  const fetch = async () => { calls++; return { ok: true, json: async () => defaults }; };
+  vm.runInNewContext(preferencesSource, { document, window, fetch });
+  assert.equal(calls, 0);
+  handlers.message({
+    origin: 'https://school.test', source: parent,
+    data: { type: 'schoolcore:preferences', preferences: { ...defaults, theme: 'light' } }
+  });
+  const ready = await window.schoolcorePreferences.ready;
+  assert.equal(ready.theme, 'light');
+  assert.equal(calls, 0);
+  timers.forEach(fn => fn());
+  await flush();
+  assert.equal(calls, 0);
 });

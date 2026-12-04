@@ -3,46 +3,31 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--sc-ba
 .topbar { min-height: calc(63px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 24px 0; border-radius: 0 0 15px 15px; background: var(--sc-topbar); display: flex; align-items: center; justify-content: space-between; }
 .topbar img { width: 63px; height: 63px; object-fit: contain; }
 .topbar h1 { color: var(--sc-accent); font-size: 16px; margin: 0; }
-main { width: min(100%, 480px); margin: 0 auto; padding: 28px 24px calc(112px + env(safe-area-inset-bottom, 0px)); }
+main { width: min(100%, 560px); margin: 0 auto; padding: 24px 16px calc(112px + env(safe-area-inset-bottom, 0px)); }
 .navigation { position: fixed; z-index: 2; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; width: min(334px, calc(100% - 24px)); min-height: 62px; padding: 4px; border-radius: 20px; background: var(--sc-nav); }
 @supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
   .navigation { background: var(--sc-nav-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 }
 .navigation a, .navigation button { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 48px; padding: 4px 1px; border: 0; border-radius: 12px; background: transparent; color: var(--sc-nav-text); font: 700 12px/1.2 'MuseoModerno', 'Trebuchet MS', sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
 .navigation [aria-current="page"] { background: var(--sc-nav-active); }
-.navigation button:disabled { opacity: .5; cursor: not-allowed; }
+.navigation button:disabled, .navigation button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 a:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; }
 /* Dentro da Home, o cabeçalho e a navegação já pertencem à página principal. */
 .embedded .topbar, .embedded .navigation { display: none; }
-.embedded main { padding-bottom: 100px; }
-.account-section { margin: 16px 0; border: 1px solid var(--sc-border); border-radius: 16px; }
-.account-section summary { position: relative; padding: 16px 42px 16px 16px; color: var(--sc-accent); font-weight: 700; cursor: pointer; list-style: none; }
-.account-section summary::-webkit-details-marker { display: none; }
-.account-section summary::after { content: '+'; position: absolute; right: 16px; font-size: 1.25em; line-height: 1; }
-.account-section[open] summary::after { content: '−'; }
-.account-section summary:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; border-radius: 12px; }
-/* A secção fecha semanticamente logo; a animação nunca atrasa o bloqueio de segurança. */
-@supports selector(details::details-content) and (interpolate-size: allow-keywords) {
-  .account-section { interpolate-size: allow-keywords; }
-  .account-section::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition: block-size .22s ease, content-visibility .22s allow-discrete;
-  }
-  .account-section[open]::details-content { block-size: auto; }
-}
-@supports not (selector(details::details-content) and (interpolate-size: allow-keywords)) {
-  @media (prefers-reduced-motion: no-preference) {
-    .account-section[open] > :not(summary) { animation: section-enter .18s ease-out both; }
-    @keyframes section-enter { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .account-section::details-content { transition: none !important; }
-}
-:root[data-motion="reduced"] .account-section::details-content { transition: none !important; }
-.account-details { margin: 0 16px 16px; }
-#preferences-form { padding: 0 16px; }
+.embedded main { padding: 24px 16px 100px; }
+#status { min-height: 1.5em; margin: 0 0 8px; color: var(--sc-text); }
+.account-menu { display: grid; gap: 12px; margin: 16px 0; }
+.account-menu a { display: flex; align-items: center; justify-content: space-between; min-height: 68px; padding: 16px 20px; border: 1px solid var(--sc-border); border-radius: 16px; background: var(--sc-surface); color: var(--sc-accent); font-weight: 700; text-decoration: none; }
+.account-menu a::after { content: '›'; font-size: 1.5em; line-height: 1; }
+@media (hover: hover) { .account-menu a:hover { background: var(--sc-background); } }
+#logout { width: 100%; margin-top: 20px; }
+.account-back { display: inline-block; padding: 8px 0; color: var(--sc-accent); font-weight: 700; text-decoration: none; }
+.account-back::before { content: '‹'; margin-right: 8px; }
+.account-section { margin: 8px 0; }
+.account-section h2 { margin: 12px 0 20px; color: var(--sc-accent); font-size: 1.35rem; }
+.account-section h2:focus { outline: none; }
+.account-details { margin: 0 0 16px; }
+#preferences-form { padding: 0; }
 #preferences-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
 .settings-group { min-width: 0; margin: 0 0 20px; padding: 14px 0 0; border: 0; border-top: 1px solid var(--sc-border); }
 .settings-group legend { padding: 0 8px 0 0; color: var(--sc-accent); font-weight: 700; }
@@ -51,9 +36,9 @@ a:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; }
 .settings-group select:focus-visible, .settings-toggle input:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; }
 .settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; cursor: pointer; }
 .settings-toggle input { width: 22px; height: 22px; flex: none; accent-color: var(--sc-button); }
-#reset-preferences { max-width: 100%; }
-#preferences-status { min-height: 1.5em; margin: 8px 16px 16px; font-size: .9em; }
-#logout { margin-top: 8px; }
+#reset-preferences { max-width: 100%; margin-top: 4px; }
+#preferences-status { min-height: 1.5em; margin: 8px 0; font-size: .9em; }
+#retry-preferences { margin-bottom: 16px; }
 .account-details .reveal { display: inline-flex; width: 40px; min-height: 40px; padding: 4px; align-items: center; justify-content: center; border: 1px solid var(--sc-border); background: var(--sc-surface); color: var(--sc-text); border-radius: 10px; cursor: pointer; }
 .reveal svg { width: 21px; height: 21px; }
 .reveal[aria-pressed="true"] .reveal-slash { display: none; }
@@ -68,7 +53,7 @@ a:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; }
 @keyframes private-reveal { from { filter: blur(8px); opacity: .65; } to { filter: blur(0); opacity: 1; } }
 @keyframes private-conceal { from { filter: blur(0); opacity: 1; } to { filter: blur(8px); opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .private-value { animation: none !important; } }
-.security-content { padding: 0 16px 16px; }
+.security-content { padding: 0; }
 .security-content form { display: grid; gap: 10px; margin-bottom: 20px; }
 .security-content label { font-weight: 700; }
 .security-content input { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid var(--sc-border); border-radius: 12px; background: var(--sc-background); color: var(--sc-text); font: inherit; font-size: max(16px, 1em); }

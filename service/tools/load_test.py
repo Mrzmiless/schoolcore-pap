@@ -12,11 +12,11 @@ from urllib.parse import urlsplit
 
 import httpx
 from argon2 import PasswordHasher
-from bson import ObjectId
 from dotenv import load_dotenv
-from pymongo import MongoClient
-from pymongo.errors import PyMongoError
 from backend.config_paths import environment_path
+from backend.errors import DatabaseError
+from backend.sqlite_database import SQLiteDatabase, database_path
+from backend.serialization import new_id
 
 
 def origin_url(value):
@@ -109,7 +109,7 @@ def print_report(results, elapsed):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--database', required=True, help='Base isolada cujo nome termina em _loadtest')
+    parser.add_argument('--database', required=True, help='Ficheiro isolado cujo nome termina em _loadtest.db')
     parser.add_argument('--url', type=origin_url, help='Origem exata do servidor de teste')
     parser.add_argument('--users', type=positive, default=5, help='Contas temporárias (padrão: 5)')
     parser.add_argument('--concurrency', type=positive, default=5, help='Utilizadores simultâneos (padrão: 5)')
@@ -118,8 +118,8 @@ def main(argv=None):
     parser.add_argument('--confirm-test-db', action='store_true', help='Confirma que a base e o servidor são de teste')
     parser.add_argument('--cleanup-run', help='Limpa contas restantes de uma execução anterior pelo seu ID')
     args = parser.parse_args(argv)
-    if not args.database.endswith('_loadtest') or not args.confirm_test_db:
-        parser.error('É obrigatória uma base isolada terminada em _loadtest e --confirm-test-db')
+    if not args.database.endswith('_loadtest.db') or not args.confirm_test_db:
+        parser.error('É obrigatório um ficheiro isolado terminado em _loadtest.db e --confirm-test-db')
     if not args.cleanup_run and not args.url:
         parser.error('--url é obrigatório para executar o teste')
     if args.cleanup_run and (len(args.cleanup_run) != 32 or any(c not in '0123456789abcdef' for c in args.cleanup_run)):
@@ -129,11 +129,11 @@ def main(argv=None):
         load_dotenv(environment_path())
     except RuntimeError as exc:
         parser.error(str(exc))
-    uri = os.getenv('MONGODB_URI')
-    if not uri:
-        parser.error('Configura MONGODB_URI em service/config/.env')
-    client = MongoClient(uri, serverSelectionTimeoutMS=5000)
-    db = client[args.database]
+    db = SQLiteDatabase(args.database, create=not bool(args.cleanup_run))
+    if db.path == database_path():
+        parser.error('A base de teste não pode ser a base ativa da aplicação.')
+    client = db
+    db.ensure_indexes()
     run_id = args.cleanup_run or secrets.token_hex(16)
     print(f'Base de teste: {args.database}; ID da execução: {run_id}', flush=True)
     if args.cleanup_run:
@@ -147,7 +147,7 @@ def main(argv=None):
     print('Usa um servidor isolado ligado à mesma base; os limites de login continuam ativos.')
     password = secrets.token_urlsafe(24)
     hashed = PasswordHasher().hash(password)
-    accounts = [{'_id': ObjectId(), 'username': f'loadtest_{run_id}_{i}',
+    accounts = [{'_id': new_id(), 'username': f'loadtest_{run_id}_{i}',
                  'password_hash': hashed, 'first_name': 'Teste', 'last_name': 'Carga',
                  'role': 'aluno', 'is_active': True, 'load_test_run': run_id}
                 for i in range(args.users)]
@@ -167,7 +167,7 @@ def main(argv=None):
         try:
             users, sessions = cleanup(db, run_id)
             print(f'\nLimpeza concluída: {users} contas e {sessions} sessões removidas.')
-        except PyMongoError:
+        except DatabaseError:
             cleanup_failed = True
             print(f'Limpeza falhou. Repete com --cleanup-run {run_id} e a mesma base.', file=sys.stderr)
         finally:

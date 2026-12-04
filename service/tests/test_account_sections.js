@@ -6,49 +6,72 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'account-sections.js'), 'utf8');
 
-function setup({ reduced = false, native = false } = {}) {
-  const summary = { addEventListener(name, handler) { this[name] = handler; } };
+function setup(hash = '', { reduced = false, animate = true } = {}) {
+  const elements = {};
   const animations = [];
-  const section = {
-    open: false, style: { overflow: '' },
-    querySelector: () => summary,
-    getBoundingClientRect() { return { height: this.open ? 200 : 50 }; },
-    animate(frames, options) {
-      const animation = { frames, options, cancel() { if (this.oncancel) this.oncancel(); } };
-      animations.push(animation);
-      return animation;
-    }
-  };
-  const document = { documentElement: { dataset: {} }, querySelectorAll: () => [section] };
-  const CSS = { supports: () => native };
-  const window = { CSS, matchMedia: () => ({ matches: reduced }) };
-  vm.runInNewContext(source, { document, window, CSS });
-  function click() {
-    let prevented = false;
-    summary.click({ preventDefault() { prevented = true; } });
-    return prevented;
+  for (const id of ['account-menu', 'account-section', 'settings-section', 'security-section']) {
+    const element = {
+      hidden: false, events: [], focused: false,
+      dispatchEvent(event) { this.events.push(event.type); },
+      querySelector() { return { focus: () => { this.focused = true; } }; }
+    };
+    if (animate) element.animate = frames => animations.push({ id, frames });
+    elements[id] = element;
   }
-  return { section, summary, animations, document, click };
+  const document = { getElementById: id => elements[id], documentElement: { dataset: {} } };
+  const location = { hash };
+  const window = { addEventListener(name, handler) { this[name] = handler; }, matchMedia: () => ({ matches: reduced }) };
+  vm.runInNewContext(source, { document, location, window, Event: class { constructor(type) { this.type = type; } } });
+  return {
+    elements, animations,
+    navigate(hash) { location.hash = hash; window.hashchange(); }
+  };
 }
 
-test('fallback animates opening and closing without delaying the details state', () => {
+test('menu opens each category as a separate view and back returns to menu', () => {
   const app = setup();
-  assert.equal(app.click(), true);
-  assert.equal(app.section.open, true);
-  assert.equal(app.animations[0].frames[0].height, '50px');
-  assert.equal(app.animations[0].frames[1].height, '200px');
-  assert.equal(app.click(), true);
-  assert.equal(app.section.open, false);
-  assert.equal(app.animations[1].frames[0].height, '200px');
-  assert.equal(app.animations[1].frames[1].height, '50px');
-  app.animations[1].onfinish();
-  assert.equal(app.section.style.overflow, '');
+  assert.equal(app.elements['account-menu'].hidden, false);
+  for (const name of ['account', 'settings', 'security']) {
+    app.navigate('#' + name);
+    assert.equal(app.elements['account-menu'].hidden, true);
+    for (const other of ['account', 'settings', 'security']) {
+      assert.equal(app.elements[other + '-section'].hidden, name !== other);
+    }
+    assert.equal(app.elements[name + '-section'].focused, true);
+  }
+  app.navigate('#');
+  assert.equal(app.elements['account-menu'].hidden, false);
+  assert.equal(app.elements['account-menu'].focused, true);
+  assert.deepEqual(app.elements['security-section'].events, ['schoolcore:section-leave']);
 });
 
-test('reduced motion and native support keep normal details behaviour', () => {
-  const reduced = setup({ reduced: true });
-  assert.equal(reduced.click(), false);
-  assert.equal(reduced.animations.length, 0);
-  const native = setup({ native: true });
-  assert.equal(native.summary.click, undefined);
+test('direct links and unknown hashes select the expected view', () => {
+  const app = setup('#settings');
+  assert.equal(app.elements['settings-section'].hidden, false);
+  assert.equal(app.elements['account-menu'].hidden, true);
+  app.navigate('#unknown');
+  assert.equal(app.elements['account-menu'].hidden, false);
+  assert.equal(app.elements['settings-section'].hidden, true);
+});
+
+test('views slide in from the direction of travel', () => {
+  const app = setup();
+  app.navigate('#account');
+  assert.match(app.animations.at(-1).frames[0].transform, /22px/);
+  app.navigate('#security');
+  assert.match(app.animations.at(-1).frames[0].transform, /22px/);
+  app.navigate('#settings');
+  assert.match(app.animations.at(-1).frames[0].transform, /-22px/);
+  app.navigate('#');
+  assert.match(app.animations.at(-1).frames[0].transform, /-22px/);
+  assert.equal(app.animations.at(-1).id, 'account-menu');
+});
+
+test('reduced motion skips the slide animation', () => {
+  const app = setup('', { reduced: true });
+  app.navigate('#account');
+  assert.equal(app.animations.length, 0);
+  const noApi = setup('', { animate: false });
+  noApi.navigate('#settings');
+  assert.equal(noApi.elements['settings-section'].hidden, false);
 });

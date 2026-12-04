@@ -21,6 +21,9 @@ class FakeLimits:
         self.counts[key] = self.counts.get(key, 0) + 1
         return {'count': self.counts[key]}
 
+    def delete_one(self, query):
+        self.counts.pop(query['_id'], None)
+
 
 class AssetParser(HTMLParser):
     def __init__(self):
@@ -48,6 +51,8 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(retry, 290)
         self.assertTrue(security.check_login_rate(limits, 'client', now=300)[0])
         self.assertTrue(security.check_login_rate(limits, 'other-client', now=10)[0])
+        security.clear_login_rate(limits, 'client', now=10)
+        self.assertTrue(security.check_login_rate(limits, 'client', now=10)[0])
 
     def test_login_rate_limit_headers_and_origin(self):
         with patch.dict(os.environ, {'APP_ORIGIN': 'http://localhost'}), \

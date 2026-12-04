@@ -1,20 +1,12 @@
-const home = document.getElementById('home');
 const status = document.getElementById('status');
 const preferencesForm = document.getElementById('preferences-form');
 const preferencesFields = document.getElementById('preferences-fields');
 const preferencesStatus = document.getElementById('preferences-status');
-const sections = document.querySelectorAll('.account-section');
+const retryPreferences = document.getElementById('retry-preferences');
 const translate = (text, params) => window.schoolcoreI18n ? window.schoolcoreI18n.t(text, params) : text.replace(/\{(\w+)\}/g, (_, key) => params?.[key] ?? '');
 let savedPreferences;
 let desiredPreferences;
 let savingPreferences = false;
-
-// Só uma secção da conta fica aberta de cada vez.
-sections.forEach((section) => {
-  section.addEventListener('toggle', () => {
-    if (section.open) sections.forEach((other) => { if (other !== section) other.open = false; });
-  });
-});
 
 function showPreferences(preferences) {
   document.getElementById('setting-theme').value = preferences.theme;
@@ -61,13 +53,14 @@ async function accountRequestError(response) {
 }
 
 async function savePreferences() {
-  if (savingPreferences) return;
+  if (savingPreferences || !savedPreferences) return;
   savingPreferences = true;
   let failureMessage;
+  let sent;
   try {
     // Serializa alterações rápidas: a última escolha não fica presa atrás da primeira.
     while (!samePreferences(savedPreferences, desiredPreferences)) {
-      const sent = { ...desiredPreferences };
+      sent = { ...desiredPreferences };
       preferencesStatus.textContent = translate('A guardar…');
       const response = await fetch('../../api/preferences', {
         method: 'POST',
@@ -85,14 +78,19 @@ async function savePreferences() {
         failureMessage = await accountRequestError(response);
         throw new Error('Preference save failed');
       }
-      savedPreferences = await response.json();
+      // O cliente já normalizou o que enviou. Não depender de uma resposta parcial
+      // evita repetir o mesmo POST indefinidamente num servidor antigo ou proxy.
+      await response.json().catch(() => null);
+      savedPreferences = sent;
     }
     preferencesStatus.textContent = translate('Guardado.');
   } catch (error) {
-    // Uma pré-visualização não é uma gravação: repor a última versão confirmada.
-    desiredPreferences = { ...savedPreferences };
-    showPreferences(desiredPreferences);
-    previewPreferences(desiredPreferences);
+    // Só repor se ainda não houver uma edição mais recente por guardar.
+    if (sent && samePreferences(desiredPreferences, sent)) {
+      desiredPreferences = { ...savedPreferences };
+      showPreferences(desiredPreferences);
+      previewPreferences(desiredPreferences);
+    }
     preferencesStatus.textContent = translate(failureMessage || 'Não foi possível guardar. Tenta novamente.');
   } finally {
     savingPreferences = false;
@@ -114,16 +112,29 @@ document.getElementById('reset-preferences').addEventListener('click', () => {
   savePreferences();
 });
 
-window.schoolcorePreferences.ready.then((preferences) => {
-  if (!preferences) {
+async function loadPreferences(request) {
+  const preferences = await request;
+  if (!preferences || window.schoolcorePreferences.failed?.()) {
     preferencesStatus.textContent = translate('Não foi possível carregar as definições. Atualiza a página para tentar novamente.');
+    if (retryPreferences) retryPreferences.hidden = false;
     return;
   }
   savedPreferences = { ...preferences };
   desiredPreferences = { ...preferences };
   showPreferences(preferences);
   preferencesFields.disabled = false;
-});
+  preferencesStatus.textContent = '';
+  if (retryPreferences) retryPreferences.hidden = true;
+}
+loadPreferences(window.schoolcorePreferences.ready);
+if (retryPreferences) {
+  retryPreferences.addEventListener('click', async () => {
+    retryPreferences.disabled = true;
+    preferencesStatus.textContent = translate('Loading…');
+    await loadPreferences(window.schoolcorePreferences.reload?.() || window.schoolcorePreferences.ready);
+    retryPreferences.disabled = false;
+  });
+}
 
 function displayValue(id, value) {
   document.getElementById(id).textContent = value || translate('Not available');
@@ -159,7 +170,7 @@ for (const [key, label] of [['id', 'account ID'], ['email', 'email'], ['phone', 
 
 function displayDate(value) {
   if (!value) return translate('Not available');
-  // Older accounts may store the date as DD/MM/YYYY instead of BSON date.
+  // Contas antigas podem guardar a data como DD/MM/AAAA.
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? translate('Not available') : date.toLocaleDateString(window.schoolcoreI18n?.getLanguage() === 'pt-PT' ? 'pt-PT' : 'en-GB', { timeZone: 'UTC' });
@@ -167,7 +178,6 @@ function displayDate(value) {
 
 let loadedUser;
 function renderUser(user) {
-  document.getElementById('home-title').textContent = translate('Hello, {name}!', { name: user.first_name || user.username });
   displayValue('account-username', user.username);
   displayValue('account-first-name', user.first_name);
   displayValue('account-last-name', user.last_name);
@@ -185,29 +195,44 @@ function renderUser(user) {
 }
 window.addEventListener('schoolcore:language', () => { if (loadedUser) renderUser(loadedUser); });
 
+function applyUser(user) {
+  if (!user) return;
+  loadedUser = user;
+  renderUser(user);
+  // Só inserir os valores privados no DOM quando a pessoa escolher revelá-los.
+  privateValues.id = user.id;
+  privateValues.email = user.email;
+  privateValues.phone = user.phone_number;
+  status.textContent = '';
+}
+
 async function loadUser() {
   try {
     const response = await fetch('../../api/me', { cache: 'no-store' });
     if (response.status === 401) { window.location.replace('../login/index.html'); return; }
     if (!response.ok) throw new Error();
-    const user = await response.json();
-    loadedUser = user;
-    renderUser(user);
-    // Só inserir os valores privados no DOM quando a pessoa escolher revelá-los.
-    privateValues.id = user.id;
-    privateValues.email = user.email;
-    privateValues.phone = user.phone_number;
-    home.hidden = false;
-    status.textContent = '';
+    applyUser(await response.json());
   } catch (error) {
     status.textContent = translate('Could not load your account. Refresh the page to try again.');
   }
 }
 
+const embeddedAccount = window.parent !== window && document.documentElement.classList?.contains('embedded') === true;
+if (embeddedAccount) {
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent || event.origin !== window.location.origin || !event.data) return;
+    if (event.data.type === 'schoolcore:user') applyUser(event.data.user);
+  });
+  window.parent.postMessage({ type: 'schoolcore:user-request' }, window.location.origin);
+  window.setTimeout(() => { if (!loadedUser) loadUser(); }, 800);
+} else {
+  loadUser();
+}
+
 document.getElementById('logout').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
-  window.schoolcoreLoading.show(translate('Signing out...'));
+  window.schoolcoreLoading.show('Signing out...');
   let failureMessage;
   try {
     const response = await fetch('../../api/logout', { method: 'POST' });

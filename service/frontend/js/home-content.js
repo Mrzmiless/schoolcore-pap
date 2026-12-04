@@ -219,25 +219,41 @@
   });
   window.addEventListener('schoolcore:language', () => { greeting(); renderLatest(); renderPosts(); renderCalendar(); });
   let todayKey = new Date().toDateString();
-  window.setInterval(() => {
+  const clock = window.setInterval(() => {
     greeting();
     const nextDay = new Date().toDateString();
     if (nextDay !== todayKey) { todayKey = nextDay; renderCalendar(); }
   }, 60000);
+  window.addEventListener('pagehide', () => window.clearInterval?.(clock), { once: true });
   renderCalendar();
   renderLatest();
   loadLatest();
-  (async () => {
+  function applyUser(user) {
+    if (!user) return;
+    userName = user.first_name || user.username;
+    $('post-create').hidden = user.role !== 'admin';
+    greeting();
+  }
+
+  async function loadUser() {
     try {
       const response = await fetch('../../api/me', { cache: 'no-store' });
       if (authRedirect(response)) return;
       if (!response.ok) throw new Error('account unavailable');
-      const user = await response.json();
-      userName = user.first_name || user.username;
-      $('post-create').hidden = user.role !== 'admin';
-      greeting();
+      applyUser(await response.json());
     } catch (error) {
       $('welcome').textContent = t('Could not load your account. Please refresh the page.');
     }
-  })();
+  }
+
+  window.addEventListener('message', (event) => {
+    if (window.parent === window || event.source !== window.parent || event.origin !== window.location.origin || !event.data) return;
+    if (event.data.type === 'schoolcore:user') applyUser(event.data.user);
+  });
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: 'schoolcore:user-request' }, window.location.origin);
+    window.setTimeout(() => { if (!userName) loadUser(); }, 800);
+  } else {
+    loadUser();
+  }
 })();

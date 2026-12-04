@@ -8,8 +8,6 @@ if ('serviceWorker' in navigator) {
 (function () {
   const translate = (key, params) => window.schoolcoreI18n ? window.schoolcoreI18n.t(key, params) : key.replace(/\{(\w+)\}/g, (_, name) => params?.[name] ?? '');
   const overlay = document.getElementById('installOverlay');
-  if (!overlay) return;
-
   const titleEl = document.getElementById('installTitle');
   const textEl = document.getElementById('installText');
   const stepsEl = document.getElementById('installSteps');
@@ -60,20 +58,25 @@ if ('serviceWorker' in navigator) {
   }
 
   const continueLink = document.querySelector('.continuar');
-  continueLink.addEventListener('click', (event) => {
-    // Usar a transição nativa quando existe; a animação alternativa é opcional.
-    const crossDocumentTransitions = 'onpageswap' in window && 'onpagereveal' in window &&
-      window.CSS && window.CSS.supports('view-transition-name', 'auth-button');
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-        crossDocumentTransitions || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    event.preventDefault();
-    try { sessionStorage.setItem('schoolcore:welcome-transition', '1'); } catch (error) { /* Animation is optional. */ }
-    document.querySelector('.group-1').classList.add('is-leaving');
-    window.setTimeout(() => window.location.assign(continueLink.href), 180);
-  });
+  if (continueLink) {
+    continueLink.addEventListener('click', (event) => {
+      // Usar a transição nativa quando existe; a animação alternativa é opcional.
+      const crossDocumentTransitions = 'onpageswap' in window && 'onpagereveal' in window &&
+        window.CSS && window.CSS.supports('view-transition-name', 'auth-button');
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+          crossDocumentTransitions || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      event.preventDefault();
+      try { sessionStorage.setItem('schoolcore:welcome-transition', '1'); } catch (error) { /* Animation is optional. */ }
+      document.querySelector('.group-1').classList.add('is-leaving');
+      window.setTimeout(() => window.location.assign(continueLink.href), 180);
+    });
+  }
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) document.querySelector('.group-1').classList.remove('is-leaving');
+    if (event.persisted && document.querySelector('.group-1')) document.querySelector('.group-1').classList.remove('is-leaving');
   });
+
+  // A verificação de sessão e a transição de entrada não dependem do popup de instalação.
+  if (!overlay) return;
 
   function getPlatform() {
     const ua = navigator.userAgent || '';

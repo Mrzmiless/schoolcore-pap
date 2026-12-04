@@ -28,7 +28,7 @@ async function loadUser() {
 
 complete.addEventListener('click', async () => {
   complete.disabled = true;
-  window.schoolcoreLoading.show(translate('Saving…'));
+  window.schoolcoreLoading.show('Saving…');
   try {
     // A introdução só fica concluída depois de o servidor confirmar a gravação.
     const response = await fetch('../../api/onboarding/complete', { method: 'POST' });

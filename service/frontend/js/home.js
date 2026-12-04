@@ -3,6 +3,7 @@ const content = document.getElementById('content');
 const indicator = document.getElementById('nav-indicator');
 const navigation = document.querySelector('.navigation');
 let navTimer;
+let splashTimer;
 let keyboardFocus = false;
 function expandNavigation() {
   navigation.classList.add('is-expanded');
@@ -33,6 +34,7 @@ const pages = {
   user: { url: './account.html?embedded=1', title: 'User', position: 4 }
 };
 let activePage = 'home';
+let currentUser;
 function updatePageTitle() {
   const title = pages[activePage].title;
   const translated = window.schoolcoreI18n ? window.schoolcoreI18n.t(title) : title;
@@ -40,6 +42,22 @@ function updatePageTitle() {
   frame.title = translated;
 }
 window.addEventListener('schoolcore:language', updatePageTitle);
+
+function sendUserToFrame() {
+  if (currentUser && frame.contentWindow) {
+    frame.contentWindow.postMessage({ type: 'schoolcore:user', user: currentUser }, location.origin);
+  }
+}
+
+async function loadUser() {
+  try {
+    const response = await fetch('../../api/me', { cache: 'no-store' });
+    if (response.status === 401) { window.location.replace('../login/index.html'); return; }
+    if (!response.ok) return;
+    currentUser = await response.json();
+    sendUserToFrame();
+  } catch (error) { /* O iframe ainda pode carregar a conta sozinho. */ }
+}
 
 function navigate(page) {
   if (!pages[page] || page === activePage) return;
@@ -58,7 +76,15 @@ function navigate(page) {
   frame.src = selected.url;
 }
 
+function sendPreferencesToFrame() {
+  const preferences = window.schoolcorePreferences?.current?.();
+  if (preferences && frame.contentWindow) {
+    frame.contentWindow.postMessage({ type: 'schoolcore:preferences', preferences }, location.origin);
+  }
+}
+
 function frameLoaded() {
+  clearTimeout(splashTimer);
   document.getElementById('home-splash').hidden = true;
   try {
     const path = frame.contentWindow.location.pathname;
@@ -75,10 +101,8 @@ function frameLoaded() {
     }
   } catch (error) { /* The iframe may be inaccessible during navigation. */ }
   // Um iframe recém-aberto recebe o tema atual, sem esperar por outro pedido.
-  const preferences = window.schoolcorePreferences?.current?.();
-  if (preferences && frame.contentWindow) {
-    frame.contentWindow.postMessage({ type: 'schoolcore:preferences', preferences }, location.origin);
-  }
+  sendPreferencesToFrame();
+  sendUserToFrame();
   content.classList.remove('is-loading');
   content.setAttribute('aria-busy', 'false');
 }
@@ -87,7 +111,7 @@ try {
   if (frame.contentDocument && frame.contentDocument.readyState === 'complete' &&
       frame.contentWindow.location.pathname !== 'blank' && frame.contentWindow.location.href !== 'about:blank') frameLoaded();
 } catch (error) { /* Wait for the load event if the frame is not accessible. */ }
-setTimeout(() => {
+splashTimer = setTimeout(() => {
   if (!document.getElementById('home-splash').hidden) {
     document.getElementById('home-splash').hidden = true;
     content.classList.add('has-error');
@@ -109,5 +133,10 @@ window.addEventListener('message', (event) => {
   if (event.data.type === 'schoolcore:refresh') { window.location.reload(); return; }
   if (event.data.type === 'schoolcore:navigate' && event.data.page === 'user') location.hash = 'user';
   if (event.data.type === 'schoolcore:preferences') window.schoolcorePreferences.apply(event.data.preferences);
+  if (event.data.type === 'schoolcore:preferences-request') sendPreferencesToFrame();
+  if (event.data.type === 'schoolcore:user-request') sendUserToFrame();
 });
+// Quando o iframe pede as preferências antes de carregar as dele, responder com as da sessão.
+window.schoolcorePreferences?.ready?.then(sendPreferencesToFrame);
+loadUser();
 navigate(pageFromHash());

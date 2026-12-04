@@ -3,12 +3,12 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
-from bson import ObjectId
 from fastapi.testclient import TestClient
-from pymongo.errors import ServerSelectionTimeoutError
 
 import launch
 from backend import api
+from backend.errors import DatabaseError
+from backend.serialization import new_id
 
 
 class Cursor:
@@ -40,7 +40,7 @@ class PostsTests(unittest.TestCase):
                           if post['created_at'] < date or (post['created_at'] == date and post['_id'] < post_id))
         self.db.posts.find.side_effect = find
         def insert(post):
-            post['_id'] = ObjectId()
+            post['_id'] = new_id()
             self.posts.append(post.copy())
             return MagicMock(inserted_id=post['_id'])
         self.db.posts.insert_one.side_effect = insert
@@ -88,7 +88,7 @@ class PostsTests(unittest.TestCase):
             self.assertEqual(self.client.post('/api/posts', headers=self.origin, json=data).status_code, 422)
         now = datetime.now(timezone.utc)
         for index in range(3):
-            self.posts.append({'_id': ObjectId(), 'title': str(index), 'body': 'Text',
+            self.posts.append({'_id': new_id(), 'title': str(index), 'body': 'Text',
                                'author': 'alex', 'created_at': now + timedelta(seconds=index)})
         first = self.client.get('/api/posts?limit=2').json()
         self.assertEqual([post['title'] for post in first['posts']], ['2', '1'])
@@ -99,8 +99,8 @@ class PostsTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/posts?limit=51').status_code, 422)
         self.assertEqual(self.client.get('/api/posts?offset=-1').status_code, 422)
 
-    def test_naive_mongodb_date_is_returned_as_utc(self):
-        self.posts.append({'_id': ObjectId(), 'title': 'Notice', 'body': 'Text', 'author': 'alex',
+    def test_naive_date_is_returned_as_utc(self):
+        self.posts.append({'_id': new_id(), 'title': 'Notice', 'body': 'Text', 'author': 'alex',
                            'created_at': datetime(2026, 1, 1, 12, 0)})
         date = self.client.get('/api/posts').json()['posts'][0]['created_at']
         self.assertEqual(datetime.fromisoformat(date).utcoffset(), timedelta(0))
@@ -108,10 +108,10 @@ class PostsTests(unittest.TestCase):
     def test_cursor_pagination_stays_stable_when_a_new_post_arrives(self):
         now = datetime.now(timezone.utc)
         for index in range(3):
-            self.posts.append({'_id': ObjectId(), 'title': str(index), 'body': 'Text',
+            self.posts.append({'_id': new_id(), 'title': str(index), 'body': 'Text',
                                'created_at': now + timedelta(seconds=index)})
         first = self.client.get('/api/posts', params={'limit': 2}).json()
-        self.posts.append({'_id': ObjectId(), 'title': 'new', 'body': 'Text',
+        self.posts.append({'_id': new_id(), 'title': 'new', 'body': 'Text',
                            'created_at': now + timedelta(seconds=3)})
         last = self.client.get('/api/posts', params={'limit': 2, 'cursor': first['next_cursor']}).json()
         self.assertEqual([post['title'] for post in first['posts'] + last['posts']], ['2', '1', '0'])
@@ -122,7 +122,7 @@ class PostsTests(unittest.TestCase):
 
     def test_cursor_uses_id_to_order_equal_timestamps(self):
         now = datetime.now(timezone.utc)
-        ids = sorted(ObjectId() for _ in range(3))
+        ids = sorted(new_id() for _ in range(3))
         self.posts.extend({'_id': value, 'title': str(value), 'body': 'Text', 'created_at': now} for value in ids)
         first = self.client.get('/api/posts', params={'limit': 2}).json()
         last = self.client.get('/api/posts', params={'limit': 2, 'cursor': first['next_cursor']}).json()
@@ -131,8 +131,8 @@ class PostsTests(unittest.TestCase):
     def test_listing_includes_older_posts_without_an_author(self):
         now = datetime.now(timezone.utc)
         self.posts.extend([
-            {'_id': ObjectId(), 'title': 'Older', 'body': 'Old text', 'created_at': now},
-            {'_id': ObjectId(), 'title': 'Newer', 'body': 'New text', 'author': 'alex',
+            {'_id': new_id(), 'title': 'Older', 'body': 'Old text', 'created_at': now},
+            {'_id': new_id(), 'title': 'Newer', 'body': 'New text', 'author': 'alex',
              'created_at': now + timedelta(seconds=1)},
         ])
         response = self.client.get('/api/posts?limit=20&offset=0')
@@ -144,9 +144,9 @@ class PostsTests(unittest.TestCase):
         self.assertNotIn('author', self.posts[0])
 
     def test_database_failure_is_reported(self):
-        self.db.posts.find.side_effect = ServerSelectionTimeoutError('offline')
+        self.db.posts.find.side_effect = DatabaseError('offline')
         self.assertEqual(self.client.get('/api/posts').status_code, 503)
-        self.db.posts.insert_one.side_effect = ServerSelectionTimeoutError('offline')
+        self.db.posts.insert_one.side_effect = DatabaseError('offline')
         self.assertEqual(self.client.post('/api/posts', headers=self.origin,
                                           json={'title': 'Notice', 'body': 'Hello'}).status_code, 503)
 

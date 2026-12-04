@@ -43,7 +43,10 @@
 
   function reset() {
     tracking = pulling = ready = false;
-    if (indicator) indicator.classList.remove('is-visible');
+    if (indicator) {
+      indicator.classList.remove('is-visible');
+      indicator.classList.remove('is-refreshing');
+    }
   }
 
   document.addEventListener('touchstart', (event) => {
@@ -80,8 +83,17 @@
       if (window.self !== window.top) window.parent.postMessage({ type: 'schoolcore:refresh' }, location.origin);
       else window.location.reload();
     }, 120);
+    // Se a recarga não acontecer, o gesto não pode ficar desativado para sempre.
+    window.setTimeout(() => {
+      refreshing = false;
+      reset();
+    }, 2000);
   }, { passive: true });
   document.addEventListener('touchcancel', reset, { passive: true });
+  window.addEventListener('schoolcore:language', () => {
+    if (!indicator || !indicator.classList.contains('is-visible')) return;
+    label.textContent = translate(refreshing ? 'A atualizar…' : ready ? 'Solta para atualizar' : 'Puxa para atualizar');
+  });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       refreshing = false;

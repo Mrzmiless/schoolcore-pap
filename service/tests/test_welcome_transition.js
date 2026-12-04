@@ -9,7 +9,7 @@ const welcomeSource = fs.readFileSync(path.join(directory, 'js', 'welcome.js'), 
 const loginSource = fs.readFileSync(path.join(directory, 'js', 'login.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function setup({ status = 401, onboarded = true, standalone = true, reduced = false, native = false, failure = false, hangs = false } = {}) {
+function setup({ status = 401, onboarded = true, standalone = true, reduced = false, native = false, failure = false, hangs = false, install = true } = {}) {
   const elements = {};
   const windowHandlers = {};
   const timers = [];
@@ -26,7 +26,10 @@ function setup({ status = 401, onboarded = true, standalone = true, reduced = fa
     addEventListener(name, callback) { this.handlers[name] = callback; }
     focus() {}
   }
-  const get = id => elements[id] ||= new Element();
+  const get = id => {
+    if (!install && id === 'installOverlay') return null;
+    return elements[id] ||= new Element();
+  };
   const root = new Element();
   const body = new Element();
   const document = { getElementById: get, querySelector: selector => get(selector),
@@ -68,6 +71,11 @@ test('authenticated visitors skip welcome but still complete onboarding when nee
     await flush();
     assert.equal(app.navigations[0], onboarded ? './pages/start/HomePage.html' : './pages/start/index.html');
   }
+});
+test('session resume works even if the install overlay is absent', async () => {
+  const app = setup({ status: 200, install: false });
+  await flush();
+  assert.equal(app.navigations[0], './pages/start/HomePage.html');
 });
 test('connection errors offer retry instead of pretending the user is logged out', async () => {
   const app = setup({ failure: true });
