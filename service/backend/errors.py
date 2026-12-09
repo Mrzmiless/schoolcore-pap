@@ -1,9 +1,9 @@
-"""Erros de armazenamento independentes do controlador MySQL."""
+"""Storage errors independent of the MySQL driver."""
 
 
 class DatabaseError(Exception):
-    """A operação de armazenamento não pôde ser concluída."""
+    """The storage operation could not be completed."""
 
 
 class DuplicateKeyError(DatabaseError):
-    """Um identificador ou nome de utilizador já existe."""
+    """An identifier or username already exists."""

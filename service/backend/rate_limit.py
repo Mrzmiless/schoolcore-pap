@@ -16,7 +16,7 @@ def _window_key(client_ip, timestamp):
 def check_login_rate(collection, client_ip, now=None):
     """Atomically count failed attempts per client in a fixed five-minute window.
 
-    A expiração é verificada ao consultar; a limpeza ocorre separadamente.
+    Expiry is checked on read; cleanup happens separately.
     """
     timestamp = time.time() if now is None else now
     key, window = _window_key(client_ip, timestamp)
@@ -30,7 +30,7 @@ def check_login_rate(collection, client_ip, now=None):
 
 
 def clear_login_rate(collection, client_ip, now=None):
-    """Remove o contador depois de uma autenticação bem-sucedida."""
+    """Remove the counter after a successful authentication."""
     timestamp = time.time() if now is None else now
     key, _ = _window_key(client_ip, timestamp)
     collection.delete_one({'_id': key})

@@ -1,9 +1,9 @@
-"""Utilitários partilhados pelos armazenamentos SQLite e MySQL."""
+"""Utilities shared by the SQLite and MySQL stores."""
 from datetime import datetime, timezone
 
 
 def utc_naive(value):
-    """Converte datas (com fuso ou em texto) para UTC sem fuso."""
+    """Convert dates (timezone-aware or text) to naive UTC."""
     if isinstance(value, str):
         value = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if value.tzinfo is not None:
@@ -12,7 +12,7 @@ def utc_naive(value):
 
 
 def matches(document, query):
-    """Verifica localmente os operadores de consulta suportados."""
+    """Check the supported query operators locally."""
     for key, expected in query.items():
         value = document.get(key)
         if isinstance(expected, dict):
@@ -27,14 +27,14 @@ def matches(document, query):
                 if operator == '$gt' and (left is None or left <= right):
                     return False
                 if operator not in ('$ne', '$eq', '$gt'):
-                    raise ValueError('Operador de consulta não suportado')
+                    raise ValueError('Unsupported query operator')
         elif value != expected:
             return False
     return True
 
 
 class Result:
-    """Resultado simples compatível com os atributos usados pelos controladores."""
+    """Simple result compatible with the attributes used by the drivers."""
 
     def __init__(self, **values):
         self.__dict__.update(values)

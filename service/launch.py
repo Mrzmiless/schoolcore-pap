@@ -1,4 +1,4 @@
-"""Ponto de entrada compatível para o servidor e os comandos SchoolCore."""
+"""Compatible entry point for the SchoolCore server and commands."""
 from backend.app import app
 from backend.cli import main
 

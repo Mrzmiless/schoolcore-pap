@@ -1,63 +1,63 @@
-# Backend SchoolCore (fase inicial)
+# SchoolCore backend (initial phase)
 
-Este backend implementa autenticação, preferências e publicações escolares. As restantes funcionalidades escolares ainda estão em desenvolvimento.
+This backend implements authentication, preferences, and school posts. The remaining school features are still under development.
 
-## Organização do código
+## Code organization
 
-- `launch.py`: ponto de entrada compatível com os comandos existentes.
-- `backend/`: aplicação FastAPI, API, páginas, autenticação, configuração, base de dados, limite de login e comandos.
-- `frontend/html/`, `frontend/css/` e `frontend/js/`: páginas, estilos e scripts separados, incluindo recursos partilhados.
-- `frontend/assets/` e `frontend/pwa/`: imagens, ícones, manifesto e service worker.
-- `config/`: exemplo de configuração e ficheiro `.env` privado, ignorado pelo Git.
-- `tools/`: ferramentas de desenvolvimento, incluindo o teste de carga isolado.
-- `tests/`: testes automáticos.
+- `launch.py`: compatible entry point for the existing commands.
+- `backend/`: FastAPI application, API, pages, authentication, configuration, database, login rate limiting, and commands.
+- `frontend/html/`, `frontend/css/`, and `frontend/js/`: separate pages, styles, and scripts, including shared resources.
+- `frontend/assets/` and `frontend/pwa/`: images, icons, manifest, and service worker.
+- `config/`: example configuration and private `.env` file, ignored by Git.
+- `tools/`: development tools, including the isolated load test.
+- `tests/`: automated tests.
 
-Somente os diretórios públicos de CSS e JavaScript são disponibilizados em `/assets/`. Não coloques segredos, código do servidor ou dados de utilizadores nesses diretórios. Os URLs da API, das páginas, do service worker e do manifesto mantêm-se inalterados durante a migração.
+Only the public CSS and JavaScript directories are served under `/assets/`. Do not put secrets, server code, or user data in those directories. API, page, service worker, and manifest URLs remain unchanged during the migration.
 
-O CSS antigo, sem referências internas nas páginas atuais, foi preservado em `frontend/css/legacy-style.css` e continua disponível no endereço `/style.css`; a sua remoção requer uma verificação de utilizações externas.
+The legacy CSS, with no internal references in the current pages, is preserved in `frontend/css/legacy-style.css` and remains available at `/style.css`; removing it requires checking for external uses.
 
-## Versão em execução e atualização
+## Running version and updates
 
-Ao iniciar o servidor, os ficheiros do frontend são lidos para uma versão em memória. Alterar, acrescentar ou apagar esses ficheiros no disco não muda a versão servida até reiniciar o processo. O código Python também requer reinício; a base SQLite e as alterações dos utilizadores continuam persistentes e não fazem parte desta cópia. Os ficheiros são servidos com `Cache-Control: no-store` para que uma atualização da página após o reinício peça a versão nova ao servidor. Uma página que já esteja aberta continua com o código carregado até ser atualizada; caches ou service workers antigos de instalações anteriores podem interferir até serem atualizados. Com vários processos, reinicia todos com os mesmos ficheiros para evitar versões diferentes.
+When the server starts, frontend files are read into an in-memory version. Changing, adding, or deleting those files on disk does not change the served version until the process restarts. Python code also requires a restart; the SQLite database and user changes remain persistent and are not part of this copy. Files are served with `Cache-Control: no-store`, so a page refresh after restart requests the new version from the server. A page that is already open keeps the loaded code until it is refreshed; old caches or service workers from previous installations may interfere until they are updated. With multiple processes, restart all of them with the same files to avoid different versions.
 
-Nas páginas da SchoolCore, desliza para baixo quando o conteúdo estiver no topo para mostrar o indicador e atualizar a app. A atualização recarrega a página e pode descartar formulários por guardar. Em conteúdo incorporado da própria SchoolCore atualiza a página principal. O GIAE abre fora da app e usa a atualização do próprio navegador. A resposta ao gesto pode variar entre navegadores e dispositivos.
+On SchoolCore pages, pull down when the content is at the top to show the indicator and refresh the app. Refreshing reloads the page and may discard unsaved forms. In embedded SchoolCore content it refreshes the parent page. GIAE opens outside the app and uses the browser's own refresh. The response to the gesture may vary between browsers and devices.
 
-## Preferências da conta
+## Account preferences
 
-Em User, as definições de tema, blur da navegação, movimento e tamanho do texto são guardadas automaticamente na conta. O servidor valida as opções e guarda-as no documento do utilizador; contas existentes sem preferências usam o tema normal, blur ativado, movimento do dispositivo e tamanho normal. O tema pessoal aplica-se após iniciar sessão, incluindo a página principal e o conteúdo incorporado; a entrada e o login mantêm o aspeto normal. As preferências não são guardadas no armazenamento local do dispositivo. Se a gravação falhar, a interface informa o utilizador e repõe a última escolha confirmada.
+In User, the theme, navigation blur, motion, and text size settings are saved automatically to the account. The server validates the options and stores them in the user document; existing accounts without preferences use the normal theme, blur enabled, device motion, and normal text size. The personal theme applies after signing in, including the home page and embedded content; the entry and login screens keep the normal appearance. Preferences are not stored in the device's local storage. If saving fails, the interface informs the user and restores the last confirmed choice.
 
-Em User → Definições da app, o idioma pode ser Português (Portugal) ou English. A escolha aplica-se imediatamente e é guardada na conta, ficando disponível nos outros dispositivos. Na página de login, o idioma começa em inglês e pode ser alterado no seletor; esta escolha não altera a preferência guardada na conta. Na página de boas-vindas, a interface segue o idioma do dispositivo quando é português e usa inglês nos restantes casos. Contas antigas sem idioma guardado usam inglês. A opção de repor definições também repõe o idioma para inglês. O site externo GIAE mantém o idioma definido pelo próprio serviço.
+In User → App settings, the language can be Portuguese (Portugal) or English. The choice applies immediately and is saved to the account, becoming available on other devices. On the login page, the language starts in English and can be changed in the selector; this choice does not change the preference stored in the account. On the welcome page, the interface follows the device language when it is Portuguese and uses English otherwise. Legacy accounts without a stored language use English. The reset settings option also resets the language to English. The external GIAE site keeps the language defined by that service.
 
-## Página inicial e publicações
+## Home page and posts
 
-A Home mostra uma saudação baseada na hora local, a publicação mais recente e um calendário mensal sem eventos. Ao abrir as publicações, todos os utilizadores autenticados podem consultar a lista; contas com perfil `admin` podem criar publicações com título e mensagem. As publicações são guardadas no SQLite e apresentadas como texto simples. A lista usa um cursor baseado na data e no ID para continuar a paginação mesmo quando chegam novas publicações; a API continua a aceitar `offset` para clientes antigos. Ainda não existe edição nem eliminação na app. As animações das secções da conta e dos cartões respeitam a opção de movimento reduzido.
+Home shows a greeting based on local time, the latest post, and a monthly calendar with no events. When opening posts, all authenticated users can view the list; accounts with the `admin` role can create posts with a title and message. Posts are stored in SQLite and displayed as plain text. The list uses a cursor based on date and ID to continue pagination even when new posts arrive; the API still accepts `offset` for older clients. There is still no editing or deletion in the app. Account section and card animations respect the reduced motion option.
 
-## PWA e ligação
+## PWA and connection
 
-A app continua instalável, mas requer ligação ao servidor. O service worker de migração remove as caches antigas com prefixo `minha-pwa-v` e não interceta pedidos. Em instalações existentes, a limpeza só acontece quando o dispositivo estiver online e receber a atualização; outras caches não são afetadas. Na abertura, um splash verifica a sessão: se existir, encaminha diretamente para a conta; caso contrário, mostra as boas-vindas e o botão Continue. A transição para o login partilha o botão nos browsers compatíveis, com uma animação alternativa nos restantes e sem movimento quando o dispositivo o pede.
+The app remains installable but requires a connection to the server. The migration service worker removes old caches with the `minha-pwa-v` prefix and does not intercept requests. In existing installations, cleanup only happens when the device is online and receives the update; other caches are not affected. On startup, a splash screen checks the session: if one exists, it goes directly to the account; otherwise, it shows the welcome screen and the Continue button. The transition to login shares the button in compatible browsers, with a fallback animation in the others and no motion when the device requests it.
 
-A PWA pede orientação vertical; em dispositivos táteis que não respeitem esse pedido, uma mensagem pede para rodar o ecrã. O zoom continua disponível para facilitar a leitura; os conteúdos externos, como o GIAE, são controlados pelo respetivo site.
+The PWA requests portrait orientation; on touch devices that ignore this request, a message asks the user to rotate the screen. Zoom remains available to make reading easier; external content, such as GIAE, is controlled by its own site.
 
-## Segurança da conta
+## Account security
 
-Em User → Segurança, a password atual é necessária para desbloquear alterações durante cinco minutos, apenas na sessão atual. Fechar a secção tenta bloquear imediatamente; o servidor impõe sempre a expiração. A alteração do email é imediata e ainda não tem verificação por email. A nova password tem de ter entre 12 e 256 caracteres; ao alterá-la, todas as sessões são invalidadas, incluindo a atual. A limitação de tentativas de reautenticação é aplicada tanto por IP como por conta. O ID, email e telefone aparecem ocultos por defeito, com um efeito de blur; este evita exposição visual, mas não é uma proteção contra quem já tem acesso à sessão. Passkeys e recuperação de conta ainda não estão implementadas.
+In User → Security, the current password is required to unlock changes for five minutes, only in the current session. Leaving the section attempts to lock immediately; the server always enforces expiry. Email changes are immediate and do not yet have email verification. The new password must be between 12 and 256 characters; changing it invalidates all sessions, including the current one. Reauthentication attempt limiting is applied both by IP and by account. The ID, email, and phone number are hidden by default with a blur effect; this prevents visual exposure but is not protection against someone who already has access to the session. Passkeys and account recovery are not implemented yet.
 
-## Lunch e GIAE
+## Lunch and GIAE
 
-Ao tocar em **Lunch**, `https://giae.aeb.pt/` abre numa nova aba ou no navegador, conforme o dispositivo. A SchoolCore mantém aberta a página anterior; ao fechar o GIAE ou regressar à app, podes continuar onde estavas, desde que o sistema não tenha descarregado a app. O início de sessão é feito diretamente no GIAE: a SchoolCore não recolhe nem guarda as credenciais e não faz login automático. A sessão depende das regras do GIAE e do navegador; terminar a sessão da SchoolCore não termina necessariamente a do GIAE.
+Tapping **Lunch** opens `https://giae.aeb.pt/` in a new tab or in the browser, depending on the device. SchoolCore keeps the previous page open; when you close GIAE or return to the app, you can continue where you were, as long as the system has not unloaded the app. Sign-in is done directly in GIAE: SchoolCore does not collect or store the credentials and does not log in automatically. The session depends on GIAE's rules and the browser; ending the SchoolCore session does not necessarily end the GIAE session.
 
-## Desenvolvimento local
+## Local development
 
-Instala Python. O SQLite já faz parte do Python; não é necessário um servidor de base de dados para executar a app. Na pasta `service`:
+Install Python. SQLite is already part of Python; no database server is needed to run the app. In the `service` folder:
 
 ```bash
 python -m venv .venv
-# Ativa o ambiente virtual: Windows: .venv\Scripts\activate
+# Activate the virtual environment: Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Copia `config/.env.example` para `config/.env` e ajusta a origem de acesso. `SQLITE_PATH` aponta por defeito para `database/schoolcore.db`, relativo à pasta `service`. Não publiques o `.env` nem o ficheiro da base de dados: ambos podem conter dados sensíveis. Numa instalação **nova e vazia**, inicializa a base uma única vez, cria uma conta e inicia o servidor:
+Copy `config/.env.example` to `config/.env` and adjust the access origin. `SQLITE_PATH` defaults to `database/schoolcore.db`, relative to the `service` folder. Do not publish the `.env` or the database file: both may contain sensitive data. In a **new, empty** installation, initialize the database once, create an account, and start the server:
 
 ```bash
 python launch.py init-db
@@ -65,42 +65,42 @@ python create_user.py
 python launch.py serve
 ```
 
-`init-db` recusa substituir um ficheiro existente. Não o uses para criar de novo uma base que já contenha dados. Para criar mais contas podes usar `python create_user.py` ou `python launch.py create-user`; ambos usam o mesmo ficheiro SQLite.
+`init-db` refuses to replace an existing file. Do not use it to recreate a database that already contains data. To create more accounts, use `python create_user.py` or `python launch.py create-user`; both use the same SQLite file.
 
-Em instalações anteriores, o ficheiro `service/.env` continua a ser aceite quando `service/config/.env` não existe. Para migrar, move o ficheiro antigo para `service/config/.env`, sem o substituir se já existir outro. Se os dois existirem, o servidor e o teste de carga recusam escolher automaticamente; confirma qual deves manter antes de continuar. Variáveis de ambiente já definidas continuam a ter prioridade sobre os valores do ficheiro.
+In previous installations, the `service/.env` file is still accepted when `service/config/.env` does not exist. To migrate, move the old file to `service/config/.env`, without replacing it if another one already exists. If both exist, the server and the load test refuse to choose automatically; confirm which one you should keep before continuing. Environment variables that are already set still take priority over the values in the file.
 
-Por defeito o servidor usa a porta 8080. O comando de criação pede username, nome, apelido, email, telefone, ano, turma, perfil, data de nascimento e password. Email, telefone, ano e turma são opcionais; deixa a resposta vazia se não se aplicarem. O ano é guardado como número, o telefone como texto e a password como hash Argon2. A conta começa ativa, com a introdução por concluir. Os usernames são únicos e distinguem maiúsculas de minúsculas. Para testar noutro dispositivo, configura `HOST=0.0.0.0` e `APP_ORIGIN` com o endereço exato de acesso; a instalação PWA necessita de HTTPS ou localhost.
+By default the server uses port 8080. The creation command asks for username, first name, last name, email, phone, year, class, role, date of birth, and password. Email, phone, year, and class are optional; leave the answer empty if they do not apply. The year is stored as a number, the phone as text, and the password as an Argon2 hash. The account starts active, with onboarding incomplete. Usernames are unique and case-sensitive. To test on another device, set `HOST=0.0.0.0` and `APP_ORIGIN` to the exact access address; PWA installation requires HTTPS or localhost.
 
-As tabelas SQLite guardam os campos em colunas próprias: `users`, `preferences`, `sessions`, `posts` e `login_rate_limits`. As preferências e sessões pertencem à respetiva conta através de chaves externas. O ficheiro e eventuais ficheiros temporários associados ficam fora do Git. Para comandos e cópias de segurança, consulta [GUIA_BASE_DE_DADOS.md](GUIA_BASE_DE_DADOS.md).
+The SQLite tables store fields in their own columns: `users`, `preferences`, `sessions`, `posts`, and `login_rate_limits`. Preferences and sessions belong to their account through foreign keys. The file and any associated temporary files are outside Git. For commands and backups, see [DATABASE_GUIDE.md](DATABASE_GUIDE.md).
 
-Se o login indicar que não foi possível guardar a sessão, verifica se o navegador permite cookies e se o acesso usa HTTPS. Para testes locais isolados em HTTP, configura `COOKIE_SECURE=false`; nunca uses essa opção com dados reais ou numa rede não segura.
+If login says the session could not be saved, check that the browser allows cookies and that access uses HTTPS. For isolated local tests over HTTP, set `COOKIE_SECURE=false`; never use that option with real data or on an insecure network.
 
-Contas antigas sem perfil ou estado são tratadas como alunos ativos; sem a marca de introdução concluída, veem-na no próximo acesso. Contas com `is_active: false` ou um perfil inválido não podem iniciar nem manter sessão. Ainda não existem funcionalidades específicas nem permissões adicionais para cada perfil, nem alteração obrigatória de password no primeiro login.
+Legacy accounts without a role or status are treated as active students; without the onboarding complete flag, they see it on their next visit. Accounts with `is_active: false` or an invalid role cannot sign in or keep a session. There are still no role-specific features or additional permissions, nor a mandatory password change on first login.
 
-## Produção
+## Production
 
-Esta é uma base de desenvolvimento, **não pronta para produção**. Antes de usar dados reais, configura HTTPS, `APP_ENV=production`, `COOKIE_SECURE=true`, `APP_ORIGIN` com a origem HTTPS pública, permissões adequadas no ficheiro SQLite e backups. Com `APP_ENV=production`, o arranque recusa origens que não sejam HTTPS e cookies sem a opção segura; esta verificação não substitui uma revisão completa de segurança. As novas sessões são guardadas no SQLite e expiram 30 dias após o login; `GET /api/me` consulta a sessão e `POST /api/logout` termina-a. O SQLite permite apenas um escritor de cada vez; avalia a capacidade em ambiente isolado antes de aumentar o número de utilizadores ou processos.
+This is a development base, **not production-ready**. Before using real data, configure HTTPS, `APP_ENV=production`, `COOKIE_SECURE=true`, `APP_ORIGIN` with the public HTTPS origin, appropriate permissions on the SQLite file, and backups. With `APP_ENV=production`, startup rejects non-HTTPS origins and cookies without the secure option; this check does not replace a full security review. New sessions are stored in SQLite and expire 30 days after login; `GET /api/me` checks the session and `POST /api/logout` ends it. SQLite allows only one writer at a time; evaluate capacity in an isolated environment before increasing the number of users or processes.
 
-O login limita pedidos por endereço IP a 15 por janela fixa de 5 minutos, partilhados entre processos através do SQLite. Isto inclui pedidos com sucesso; utilizadores atrás do mesmo IP partilham o limite. A proteção não impede ataques distribuídos nem substitui limitação no proxy/firewall. O servidor não confia em cabeçalhos de IP enviados pelo cliente; atrás de um proxy todos os pedidos poderão contar como o mesmo IP. Configura limitação por IP no proxy de confiança antes de colocar o serviço em produção.
+Login limits requests per IP address to 15 per fixed 5-minute window, shared between processes through SQLite. This includes successful requests; users behind the same IP share the limit. The protection does not prevent distributed attacks and does not replace rate limiting at the proxy/firewall. The server does not trust client-supplied IP headers; behind a proxy, all requests may count as the same IP. Configure IP rate limiting on the trusted proxy before putting the service into production.
 
-Uma credencial de uma base de dados antiga esteve anteriormente no código e no histórico Git: confirma que foi **alterada ou revogada**. Remover a credencial do código não a remove do histórico. Por opção da aplicação, o login revela se um username pertence a uma conta desativada; isto facilita a enumeração de contas.
+A credential from an old database was previously in the code and Git history: confirm that it has been **changed or revoked**. Removing the credential from the code does not remove it from history. By application choice, login reveals whether a username belongs to a disabled account; this makes account enumeration easier.
 
-Faltam ainda políticas de conta, recuperação de password, auditoria, backups, testes de segurança e carga e uma revisão adicional da política CSP (ainda permite estilos inline). Usa HTTPS também entre o proxy e o serviço quando apropriado. A instalação PWA e sessões persistentes dependem do navegador e das suas configurações.
+Account policies, password recovery, auditing, backups, security and load testing, and an additional review of the CSP policy (which still allows inline styles) are still missing. Use HTTPS also between the proxy and the service when appropriate. PWA installation and persistent sessions depend on the browser and its settings.
 
-## Testes
+## Tests
 
 ```bash
 pip install -r requirements-test.txt
 python -m unittest discover -s tests
-# Opcional, com Node.js instalado: testes da PWA e interface
+# Optional, with Node.js installed: PWA and interface tests
 node --test tests/*.js
 ```
 
-## Teste de carga local
+## Local load test
 
-O teste cria contas temporárias numa base separada, simula login, pedidos autenticados a `/api/me` e logout, e apresenta tempos de resposta, códigos HTTP e pedidos por segundo. Não executes o teste contra o servidor ou a base de produção: este teste pode consumir CPU, memória e ligações e deve correr num ambiente isolado. O nome do ficheiro tem de terminar em `_loadtest.db`, mas isso não garante, por si só, que o servidor é isolado.
+The test creates temporary accounts in a separate database, simulates login, authenticated requests to `/api/me`, and logout, and reports response times, HTTP status codes, and requests per second. Do not run the test against the production server or database: this test can consume CPU, memory, and connections and must run in an isolated environment. The file name must end in `_loadtest.db`, but that alone does not guarantee that the server is isolated.
 
-Instala `requirements-test.txt`. Num terminal PowerShell na pasta `service`, cria uma base SQLite de teste nova e arranca uma instância separada:
+Install `requirements-test.txt`. In a PowerShell terminal in the `service` folder, create a new test SQLite database and start a separate instance:
 
 ```powershell
 $env:SQLITE_PATH = 'database/schoolcore_loadtest.db'
@@ -112,20 +112,20 @@ python launch.py init-db
 python launch.py serve
 ```
 
-Noutro terminal, com o ambiente virtual ativo e na pasta `service`, executa:
+In another terminal, with the virtual environment active and in the `service` folder, run:
 
 ```powershell
 python -m tools.load_test --database database/schoolcore_loadtest.db --confirm-test-db --url http://127.0.0.1:8081 --users 5 --concurrency 5 --requests 5
 ```
 
-O servidor e o script têm de usar a mesma base de teste e a mesma origem. No terminal do script não definas `SQLITE_PATH` para o ficheiro de teste: este é indicado por `--database`, e a ferramenta recusa operar sobre a base ativa configurada nesse terminal. `--users` define o número de contas, `--concurrency` o máximo de utilizadores em simultâneo e `--requests` o número de pedidos `/api/me` por utilizador. O relatório inclui respostas de erro; p95 e p99 são percentis dos tempos dos pedidos que receberam resposta HTTP. A duração e o débito não incluem a criação das contas nem a limpeza.
+The server and the script must use the same test database and the same origin. In the script terminal, do not set `SQLITE_PATH` to the test file: it is specified by `--database`, and the tool refuses to operate on the active database configured in that terminal. `--users` sets the number of accounts, `--concurrency` the maximum number of simultaneous users, and `--requests` the number of `/api/me` requests per user. The report includes error responses; p95 and p99 are percentiles of the request times that received an HTTP response. Duration and throughput do not include account creation or cleanup.
 
-O limite normal de 15 logins por IP em cada janela de 5 minutos mantém-se ativo, incluindo logins de execuções anteriores. Um `429` significa que o limite foi atingido, não necessariamente que o servidor está sobrecarregado. Para testar cargas maiores sem alterar a proteção, são necessários clientes com IPs diferentes; não falsifiques cabeçalhos de IP. Não uses esta instância com utilizadores reais: para HTTP a cookie segura está desativada.
+The normal limit of 15 logins per IP in each 5-minute window remains active, including logins from previous runs. A `429` means the limit was reached, not necessarily that the server is overloaded. To test larger loads without changing the protection, clients with different IPs are needed; do not forge IP headers. Do not use this instance with real users: for HTTP the secure cookie is disabled.
 
-O script remove apenas as contas da sua execução e as respetivas sessões, mesmo em caso de erro normal ou interrupção por Ctrl+C. Uma paragem forçada, falha de energia ou falha de ligação pode impedir a limpeza. Guarda o ID da execução mostrado no início; para repetir a limpeza, com o mesmo ficheiro de teste:
+The script removes only the accounts from its own run and their sessions, even on a normal error or interruption by Ctrl+C. A forced stop, power failure, or connection failure may prevent cleanup. Keep the run ID shown at the start; to repeat cleanup, with the same test file:
 
 ```powershell
-python -m tools.load_test --database database/schoolcore_loadtest.db --confirm-test-db --cleanup-run ID_DA_EXECUCAO
+python -m tools.load_test --database database/schoolcore_loadtest.db --confirm-test-db --cleanup-run RUN_ID
 ```
 
-A base de teste, os índices e os registos temporários de limitação de login permanecem; os registos expirados são removidos gradualmente durante logins. O script nunca apaga a base inteira nem os limites de outros utilizadores. As variáveis `$env:` alteradas no primeiro terminal mantêm-se nessa sessão; fecha-o ou remove-as antes de voltar a iniciar o servidor normal.
+The test database, indexes, and temporary login rate-limit records remain; expired records are removed gradually during logins. The script never deletes the entire database or other users' limits. The `$env:` variables changed in the first terminal remain in that session; close it or remove them before starting the normal server again.

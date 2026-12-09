@@ -49,7 +49,7 @@ class FrontendSnapshotTests(unittest.TestCase):
                 resolved = resolve(path, *args, **kwargs)
                 return resolve(secret) if resolved == resolve(alias) else resolved
 
-            # Simular a resolução evita depender de permissões de symlink no Windows.
+            # Simulating resolution avoids depending on symlink permissions on Windows.
             with patch.object(Path, 'resolve', autospec=True, side_effect=simulated_resolve):
                 snapshot = FrontendSnapshot(base)
             with self.assertRaises(HTTPException):

@@ -14,13 +14,13 @@
   let statusKey = '';
 
   function setStatus(key = '') {
-    // Guardar a chave permite traduzir novamente quando o idioma muda.
+    // Keeping the key allows retranslating when the language changes.
     statusKey = key;
     status.textContent = key ? translate(key) : '';
   }
 
   function reset(message = '') {
-    // Invalida respostas atrasadas e limpa passwords dos campos.
+    // Invalidate delayed responses and clear passwords from the fields.
     generation++;
     clearTimeout(timer);
     unlocked = false;
@@ -33,7 +33,7 @@
   function lock() {
     const wasUnlocked = unlocked;
     reset();
-    // Mesmo se este pedido falhar, o servidor limita a duração do desbloqueio.
+    // Even if this request fails, the server limits how long the unlock lasts.
     if (wasUnlocked) fetch('../../api/security/lock', { method: 'POST', keepalive: true }).catch(() => {});
   }
   section.addEventListener('schoolcore:section-leave', lock);
@@ -57,7 +57,7 @@
     try {
       const response = await post('unlock', { password: current.value });
       current.value = '';
-      // A secção pode ter sido fechada enquanto o servidor verificava a password.
+      // The section may have been closed while the server was checking the password.
       if (attempt !== generation || section.hidden) {
         if (response.ok) fetch('../../api/security/lock', { method: 'POST', keepalive: true }).catch(() => {});
         return;

@@ -1,1 +1,1 @@
-"""Backend da aplicação SchoolCore."""
+"""SchoolCore application backend."""

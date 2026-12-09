@@ -26,7 +26,7 @@ window.addEventListener('pageshow', (event) => {
 });
 
 async function loginRequest(url, options = {}) {
-  // Não deixar o botão de login à espera para sempre de uma rede perdida.
+  // Do not leave the login button waiting forever on a lost network.
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 15000);
   try {
@@ -55,7 +55,7 @@ document.getElementById('login-form').addEventListener('submit', async (event) =
     });
     if (response.ok) {
       form.password.value = '';
-      // Confirmar que o navegador aceitou o cookie antes de avançar.
+      // Confirm that the browser accepted the cookie before continuing.
       const session = await loginRequest('../../api/me', { cache: 'no-store' });
       if (session.ok) {
         setLoginStatus('Signed in. Opening the home page…');

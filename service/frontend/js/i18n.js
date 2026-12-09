@@ -1,4 +1,4 @@
-// Textos da interface; nunca traduzir dados introduzidos pelos utilizadores.
+// Interface texts; never translate data entered by users.
 (function () {
   const entries = [
     ['A space for everyone', 'A space for everyone', 'Um espaço para todos'],
@@ -200,7 +200,7 @@
     return value.replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(params, name) ? String(params[name]) : match);
   };
   function collect() {
-    // Registar apenas textos conhecidos evita traduzir publicações ou dados pessoais.
+    // Registering only known texts avoids translating posts or personal data.
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
@@ -220,7 +220,7 @@
     document.documentElement.lang = language;
     if (translations[titleKey]) document.title = t(titleKey);
     for (const item of textNodes) {
-      // Se outro código mudou o texto, não o substituímos por uma tradução antiga.
+      // If other code changed the text, do not replace it with an old translation.
       if (item.node.nodeValue !== item.last) continue;
       item.last = item.original.replace(item.key, t(item.key));
       item.node.nodeValue = item.last;

@@ -1,5 +1,5 @@
-"""Ligação SQLite usada pela aplicação."""
-from . import config  # Carrega a configuração antes de criar a ligação.
+"""SQLite connection used by the application."""
+from . import config  # Load configuration before creating the connection.
 from .sqlite_database import SQLiteDatabase
 
 db = SQLiteDatabase()

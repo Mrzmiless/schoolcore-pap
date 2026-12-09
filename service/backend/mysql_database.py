@@ -1,7 +1,7 @@
-"""Armazenamento MySQL para a API existente.
+"""MySQL storage for the existing API.
 
-Os documentos preservam IDs e datas existentes; as chaves de consulta e
-ordenação são colunas indexadas em tabelas InnoDB.
+Documents preserve existing IDs and dates; query and sort keys are indexed
+columns in InnoDB tables.
 """
 import os
 import secrets
@@ -21,7 +21,7 @@ def _set_nested(document, key, value):
     for part in parts[:-1]:
         node = node.setdefault(part, {})
         if not isinstance(node, dict):
-            raise ValueError('Campo de documento inválido')
+            raise ValueError('Invalid document field')
     node[parts[-1]] = value
 
 
@@ -53,12 +53,12 @@ class MySQLDatabase:
             if connection:
                 connection.rollback()
             if error.args and error.args[0] == 1062:
-                raise DuplicateKeyError('Registo duplicado') from error
-            raise DatabaseError('Erro de integridade MySQL') from error
+                raise DuplicateKeyError('Duplicate record') from error
+            raise DatabaseError('MySQL integrity error') from error
         except pymysql.MySQLError as error:
             if connection:
                 connection.rollback()
-            raise DatabaseError('Base de dados MySQL indisponível') from error
+            raise DatabaseError('MySQL database unavailable') from error
         except Exception:
             if connection:
                 connection.rollback()
@@ -113,7 +113,7 @@ class Collection:
         elif self.name == 'users' and 'username' in query:
             clause, value = 'username = %s', query['username'].encode('utf-8')
         else:
-            raise ValueError('Consulta sem chave indexada')
+            raise ValueError('Query without an indexed key')
         cursor.execute(f'SELECT document FROM {self.name} WHERE {clause}' + (' FOR UPDATE' if lock else ''), (value,))
         row = cursor.fetchone()
         if not row:
@@ -129,7 +129,7 @@ class Collection:
         document = dict(document)
         document.setdefault('_id', new_id())
         raw = dumps(document)
-        # O índice usa a mesma precisão de milissegundos que o documento.
+        # The index uses the same millisecond precision as the document.
         normalized = loads(raw)
         columns = ['id', 'document']
         values = [str(document['_id']), raw]
@@ -197,10 +197,10 @@ class Collection:
 
     def find_one_and_update(self, query, update, **kwargs):
         if self.name != 'login_rate_limits':
-            raise ValueError('Operação não suportada')
+            raise ValueError('Unsupported operation')
         document = {'_id': query['_id'], 'count': 0, 'expires_at': update['$setOnInsert']['expires_at']}
         with self.database.transaction() as cursor:
-            # Um upsert e um bloqueio de linha mantêm a contagem partilhada entre processos.
+            # An upsert and a row lock keep the count shared between processes.
             cursor.execute('INSERT INTO login_rate_limits (id, expires_at, document) VALUES (%s, %s, %s) '
                            'ON DUPLICATE KEY UPDATE id = id',
                            (document['_id'], utc_naive(document['expires_at']), dumps(document)))
@@ -209,7 +209,7 @@ class Collection:
             cursor.execute('UPDATE login_rate_limits SET document = %s WHERE id = %s',
                            (dumps(document), document['_id']))
         if secrets.randbelow(64) == 0:
-            # A expiração é sempre verificada no acesso; esta limpeza apenas liberta espaço.
+            # Expiry is always checked on access; this cleanup only frees space.
             cutoff = utc_naive(update['$setOnInsert']['expires_at'] - timedelta(minutes=10))
             try:
                 with self.database.transaction() as cursor:
@@ -227,7 +227,7 @@ class Collection:
                 cursor.execute('SELECT document FROM users')
                 documents = [loads(row['document']) for row in cursor.fetchall()]
             return [{'_id': item['_id']} for item in documents if matches(item, query)]
-        raise ValueError('Consulta de lista não suportada')
+        raise ValueError('Unsupported list query')
 
     def delete_many(self, query):
         if self.name == 'sessions' and set(query) == {'user_id'}:
@@ -249,7 +249,7 @@ class Collection:
                         cursor.execute('DELETE FROM users WHERE id = %s', (str(identifier),))
                         removed += cursor.rowcount
             return Result(deleted_count=removed)
-        raise ValueError('Eliminação em lote não suportada')
+        raise ValueError('Unsupported bulk delete')
 
 
 class PostsCursor:
@@ -260,7 +260,7 @@ class PostsCursor:
 
     def sort(self, fields):
         if fields != [('created_at', -1), ('_id', -1)]:
-            raise ValueError('Ordenação não suportada')
+            raise ValueError('Unsupported sort order')
         return self
 
     def skip(self, offset):

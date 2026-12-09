@@ -1,4 +1,4 @@
-"""Páginas e ficheiros públicos, com controlo de acesso explícito."""
+"""Pages and public files with explicit access control."""
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
@@ -6,7 +6,7 @@ from .auth import current_user
 from .frontend_snapshot import frontend
 
 router = APIRouter()
-# Lista explícita: nem tudo o que vive no disco tem bilhete para a internet.
+# Explicit list: not everything on disk gets a ticket to the internet.
 PUBLIC_FILES = {
     'index.html': 'html/index.html',
     'sw.js': 'pwa/sw.js',
@@ -46,7 +46,7 @@ def start_page(request: Request):
 
 
 def authenticated_start_page(request: Request, filename: str):
-    # A introdução deve estar concluída antes de abrir as páginas principais.
+    # Onboarding must be complete before opening the main pages.
     try:
         user = current_user(request)
     except HTTPException as error:

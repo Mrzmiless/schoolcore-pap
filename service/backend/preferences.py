@@ -1,4 +1,4 @@
-"""Validação e valores padrão das preferências da conta."""
+"""Validation and default values for account preferences."""
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, StrictBool, ValidationError
@@ -24,7 +24,7 @@ class PreferencesUpdate(Preferences):
 
 
 def preferences_for(user):
-    """Preserva valores válidos de contas antigas ou parcialmente configuradas."""
+    """Preserve valid values from legacy or partially configured accounts."""
     stored = user.get('preferences')
     if not isinstance(stored, dict):
         return Preferences()

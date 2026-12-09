@@ -25,5 +25,5 @@ class ConfigPathsTests(unittest.TestCase):
             (base / '.env').touch()
             (base / 'config').mkdir()
             (base / 'config' / '.env').touch()
-            with self.assertRaisesRegex(RuntimeError, 'dois ficheiros'):
+            with self.assertRaisesRegex(RuntimeError, 'Two .env files'):
                 environment_path(base)

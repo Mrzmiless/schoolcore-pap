@@ -1,4 +1,4 @@
-// Cada categoria tem a sua própria vista e participa no histórico do navegador.
+// Each category has its own view and participates in browser history.
 (function () {
   const menu = document.getElementById('account-menu');
   const sections = {
@@ -37,7 +37,7 @@
       section.hidden = name !== next;
     }
     active = next;
-    // A nova vista aparece antes de validar a animação de entrada.
+    // The new view appears before validating the entry animation.
     animate(next === null ? menu : sections[next]);
     if (focus && next) sections[next].querySelector('h2').focus();
     if (focus && !next) menu.querySelector('.account-menu a').focus();

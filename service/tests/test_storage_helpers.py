@@ -28,7 +28,7 @@ class StorageHelpersTests(unittest.TestCase):
 
 class AccountAllowedTests(unittest.TestCase):
     def test_legacy_integer_flags_are_normalized(self):
-        # Instalações MySQL antigas podem guardar 0/1 em vez de booleanos.
+        # Legacy MySQL installations may store 0/1 instead of booleans.
         self.assertTrue(account_allowed({'is_active': 1, 'role': 'aluno'}))
         self.assertFalse(account_allowed({'is_active': 0, 'role': 'aluno'}))
 

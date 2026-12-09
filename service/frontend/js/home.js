@@ -56,7 +56,7 @@ async function loadUser() {
     if (!response.ok) return;
     currentUser = await response.json();
     sendUserToFrame();
-  } catch (error) { /* O iframe ainda pode carregar a conta sozinho. */ }
+  } catch (error) { /* The iframe can still load the account on its own. */ }
 }
 
 function navigate(page) {
@@ -100,7 +100,7 @@ function frameLoaded() {
       return;
     }
   } catch (error) { /* The iframe may be inaccessible during navigation. */ }
-  // Um iframe recém-aberto recebe o tema atual, sem esperar por outro pedido.
+  // A newly opened iframe receives the current theme without waiting for another request.
   sendPreferencesToFrame();
   sendUserToFrame();
   content.classList.remove('is-loading');
@@ -128,7 +128,7 @@ function pageFromHash() {
 }
 window.addEventListener('hashchange', () => navigate(pageFromHash()));
 window.addEventListener('message', (event) => {
-  // Só o iframe ativo e da mesma origem pode falar com esta navegação.
+  // Only the active same-origin iframe can talk to this navigation.
   if (event.origin !== location.origin || event.source !== frame.contentWindow || !event.data) return;
   if (event.data.type === 'schoolcore:refresh') { window.location.reload(); return; }
   if (event.data.type === 'schoolcore:navigate' && event.data.page === 'user') location.hash = 'user';
@@ -136,7 +136,7 @@ window.addEventListener('message', (event) => {
   if (event.data.type === 'schoolcore:preferences-request') sendPreferencesToFrame();
   if (event.data.type === 'schoolcore:user-request') sendUserToFrame();
 });
-// Quando o iframe pede as preferências antes de carregar as dele, responder com as da sessão.
+// When the iframe requests preferences before loading its own, reply with the session's.
 window.schoolcorePreferences?.ready?.then(sendPreferencesToFrame);
 loadUser();
 navigate(pageFromHash());

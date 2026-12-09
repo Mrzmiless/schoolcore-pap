@@ -1,1 +1,1 @@
-"""Ferramentas de desenvolvimento e diagnóstico da SchoolCore."""
+"""SchoolCore development and diagnostic tools."""

@@ -18,7 +18,7 @@ function showPreferences(preferences) {
 
 function previewPreferences(preferences) {
   const value = window.schoolcorePreferences.apply(preferences);
-  // A página principal também precisa de acompanhar o tema enquanto a conta está no iframe.
+  // The parent page also needs to follow the theme while the account is in the iframe.
   if (window.parent !== window) {
     window.parent.postMessage({ type: 'schoolcore:preferences', preferences: value }, location.origin);
   }
@@ -58,7 +58,7 @@ async function savePreferences() {
   let failureMessage;
   let sent;
   try {
-    // Serializa alterações rápidas: a última escolha não fica presa atrás da primeira.
+    // Serialize rapid changes: the latest choice does not get stuck behind the first.
     while (!samePreferences(savedPreferences, desiredPreferences)) {
       sent = { ...desiredPreferences };
       preferencesStatus.textContent = translate('A guardar…');
@@ -78,14 +78,14 @@ async function savePreferences() {
         failureMessage = await accountRequestError(response);
         throw new Error('Preference save failed');
       }
-      // O cliente já normalizou o que enviou. Não depender de uma resposta parcial
-      // evita repetir o mesmo POST indefinidamente num servidor antigo ou proxy.
+      // The client has already normalized what it sent. Not depending on a partial response
+      // avoids repeating the same POST indefinitely on an old server or proxy.
       await response.json().catch(() => null);
       savedPreferences = sent;
     }
     preferencesStatus.textContent = translate('Guardado.');
   } catch (error) {
-    // Só repor se ainda não houver uma edição mais recente por guardar.
+    // Only restore if there is no newer unsaved edit yet.
     if (sent && samePreferences(desiredPreferences, sent)) {
       desiredPreferences = { ...savedPreferences };
       showPreferences(desiredPreferences);
@@ -141,7 +141,7 @@ function displayValue(id, value) {
 }
 
 const privateValues = {};
-// O blur evita olhares curiosos, não substitui permissões ou autenticação.
+// Blur discourages curious eyes; it does not replace permissions or authentication.
 for (const [key, label] of [['id', 'account ID'], ['email', 'email'], ['phone', 'phone number']]) {
   const button = document.getElementById('reveal-' + key);
   const field = document.getElementById('private-' + key);
@@ -170,7 +170,7 @@ for (const [key, label] of [['id', 'account ID'], ['email', 'email'], ['phone', 
 
 function displayDate(value) {
   if (!value) return translate('Not available');
-  // Contas antigas podem guardar a data como DD/MM/AAAA.
+  // Legacy accounts may store the date as DD/MM/YYYY.
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? translate('Not available') : date.toLocaleDateString(window.schoolcoreI18n?.getLanguage() === 'pt-PT' ? 'pt-PT' : 'en-GB', { timeZone: 'UTC' });
@@ -199,7 +199,7 @@ function applyUser(user) {
   if (!user) return;
   loadedUser = user;
   renderUser(user);
-  // Só inserir os valores privados no DOM quando a pessoa escolher revelá-los.
+  // Only insert private values into the DOM when the person chooses to reveal them.
   privateValues.id = user.id;
   privateValues.email = user.email;
   privateValues.phone = user.phone_number;

@@ -1,4 +1,4 @@
-"""Fotografia dos ficheiros do frontend, mantida até ao reinício do processo."""
+"""Snapshot of frontend files, kept until the process restarts."""
 import mimetypes
 
 from fastapi import HTTPException
@@ -11,14 +11,14 @@ class FrontendSnapshot:
     def __init__(self, base=BASE):
         root = (base / 'frontend').resolve()
         self.files = {}
-        # Uma fotografia, não um vídeo: alterações no disco exigem reiniciar o servidor.
+        # A snapshot, not a video: changes on disk require restarting the server.
         for folder in ('html', 'css', 'js', 'pwa', 'assets'):
             directory = root / folder
             allowed_root = directory.resolve()
             if not allowed_root.is_relative_to(root):
                 continue
             for path in directory.rglob('*'):
-                # Não seguir links que saiam do diretório público.
+                # Do not follow links that escape the public directory.
                 if path.is_file() and path.resolve().is_relative_to(allowed_root):
                     self.files[path.relative_to(root).as_posix()] = path.read_bytes()
 

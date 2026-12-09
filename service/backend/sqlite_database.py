@@ -1,4 +1,4 @@
-"""Base de dados SQLite da SchoolCore."""
+"""SchoolCore SQLite database."""
 import os
 import secrets
 import sqlite3
@@ -54,13 +54,13 @@ class SQLiteDatabase:
     def transaction(self, write=True):
         connection = None
         try:
-            # Não criar uma base vazia silenciosamente se o ficheiro desaparecer.
+            # Do not silently create an empty database if the file disappears.
             uri = self.path.as_uri() + ('?mode=rwc' if self.create else '?mode=rw')
             connection = sqlite3.connect(uri, uri=True, timeout=10, isolation_level=None)
             connection.row_factory = sqlite3.Row
             connection.execute('PRAGMA foreign_keys = ON')
             connection.execute('PRAGMA busy_timeout = 10000')
-            # As leituras usam um bloqueio diferido para não bloquear escritas.
+            # Reads use a deferred lock so they do not block writes.
             connection.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
             yield SQLiteCursor(connection.cursor())
             connection.commit()
@@ -68,12 +68,12 @@ class SQLiteDatabase:
             if connection:
                 connection.rollback()
             if getattr(error, 'sqlite_errorname', '') in ('SQLITE_CONSTRAINT_UNIQUE', 'SQLITE_CONSTRAINT_PRIMARYKEY'):
-                raise DuplicateKeyError('Registo duplicado') from error
-            raise DatabaseError('Erro de integridade SQLite') from error
+                raise DuplicateKeyError('Duplicate record') from error
+            raise DatabaseError('SQLite integrity error') from error
         except sqlite3.Error as error:
             if connection:
                 connection.rollback()
-            raise DatabaseError('Base de dados SQLite indisponível') from error
+            raise DatabaseError('SQLite database unavailable') from error
         except Exception:
             if connection:
                 connection.rollback()
@@ -89,10 +89,10 @@ class SQLiteDatabase:
             if version == SCHEMA_VERSION:
                 return
             if version != 0:
-                raise DatabaseError('Versão da base de dados não suportada.')
+                raise DatabaseError('Unsupported database version.')
             cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
             if cursor.fetchone():
-                raise DatabaseError('A base existente tem um formato anterior e não será alterada.')
+                raise DatabaseError('The existing database uses an older format and will not be modified.')
             statements = (
                 """CREATE TABLE users (
                     id TEXT PRIMARY KEY NOT NULL,
@@ -171,7 +171,7 @@ class Users:
         elif 'username' in query:
             cursor.execute('SELECT * FROM users WHERE username = %s', (query['username'],))
         else:
-            raise ValueError('Consulta sem chave indexada')
+            raise ValueError('Query without an indexed key')
         row = cursor.fetchone()
         if not row:
             return None
@@ -231,15 +231,15 @@ class Users:
                     prefs[name[12:]] = value
                 elif name == 'preferences' and isinstance(value, dict):
                     if set(value) - self.PREFERENCE_FIELDS:
-                        raise ValueError('Preferência não suportada')
+                        raise ValueError('Unsupported preference')
                     prefs.update(value)
                 elif name in self.FIELDS:
                     fields[self.FIELDS[name]] = value
                 else:
-                    raise ValueError('Campo de conta não suportado')
+                    raise ValueError('Unsupported account field')
             for name, increment in update.get('$inc', {}).items():
                 if name != 'auth_version':
-                    raise ValueError('Incremento não suportado')
+                    raise ValueError('Unsupported increment')
                 fields['auth_version'] = user.get('auth_version', 0) + increment
             if fields:
                 cursor.execute(f'UPDATE users SET {", ".join(f"{name} = %s" for name in fields)} WHERE id = %s',
@@ -253,14 +253,14 @@ class Users:
 
     def find(self, query, projection=None):
         if set(query) != {'load_test_run'}:
-            raise ValueError('Consulta de lista não suportada')
+            raise ValueError('Unsupported list query')
         with self.database.transaction() as cursor:
             cursor.execute('SELECT id FROM users WHERE load_test_run = %s', (query['load_test_run'],))
             return [{'_id': row['id']} for row in cursor.fetchall()]
 
     def delete_many(self, query):
         if set(query) != {'_id', 'load_test_run'}:
-            raise ValueError('Eliminação em lote não suportada')
+            raise ValueError('Unsupported bulk delete')
         identifiers = query['_id'].get('$in', [])
         if not identifiers:
             return Result(deleted_count=0)
@@ -307,7 +307,7 @@ class Sessions:
             fields = dict(update.get('$set', {}))
             fields.update({key: None for key in update.get('$unset', {})})
             if set(fields) - {'expires_at', 'security_until', 'auth_version'}:
-                raise ValueError('Campo de sessão não suportado')
+                raise ValueError('Unsupported session field')
             if fields:
                 cursor.execute(f'UPDATE sessions SET {", ".join(f"{name} = %s" for name in fields)} WHERE id = %s',
                                (*fields.values(), session['_id']))
@@ -323,7 +323,7 @@ class Sessions:
 
     def delete_many(self, query):
         if set(query) != {'user_id'}:
-            raise ValueError('Eliminação em lote não suportada')
+            raise ValueError('Unsupported bulk delete')
         identifiers = query['user_id'].get('$in', [])
         if not identifiers:
             return Result(deleted_count=0)
@@ -363,7 +363,7 @@ class PostsCursor:
 
     def sort(self, fields):
         if fields != [('created_at', -1), ('_id', -1)]:
-            raise ValueError('Ordenação não suportada')
+            raise ValueError('Unsupported sort order')
         return self
 
     def skip(self, offset):

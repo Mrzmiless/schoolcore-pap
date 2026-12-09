@@ -2,7 +2,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { min-height: 100%; background: var(--fundo); }
 body { min-width: 280px; min-height: 100%; margin: 0; background: var(--fundo); color: #fff; font-family: 'MuseoModerno', 'Trebuchet MS', sans-serif; -webkit-tap-highlight-color: transparent; }
-/* Mantém o desenho de 375 × 812, adaptando-o aos ecrãs móveis. */
+/* Keep the 375 × 812 design while adapting it to mobile screens. */
 .inicio { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; padding: calc(101px + env(safe-area-inset-top, 0px)) 24px max(30px, calc(env(safe-area-inset-bottom, 0px) + 16px)); background: var(--fundo); }
 .topbar { position: absolute; inset: 0 0 auto; height: calc(86px + env(safe-area-inset-top, 0px)); border-radius: 0 0 15px 15px; background: var(--topo); }
 .topbar__title { position: absolute; top: calc(28px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: 121px; margin: 0; color: var(--titulo); font-size: 20px; font-weight: 700; line-height: 1.35; text-align: center; }

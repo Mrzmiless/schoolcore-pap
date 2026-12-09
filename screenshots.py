@@ -1,4 +1,4 @@
-"""Guarda capturas de todos os ecrãs numa pasta escolhida."""
+"""Save screenshots of all screens to a chosen folder."""
 import argparse
 import sys
 import time
@@ -8,37 +8,37 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Guarda uma captura de ecrã a cada dois minutos.'
+        description='Save a screenshot every two minutes.'
     )
-    parser.add_argument('pasta', type=Path, help='Pasta onde guardar as capturas')
+    parser.add_argument('folder', type=Path, help='Folder where screenshots are saved')
     args = parser.parse_args()
 
     try:
         from PIL import ImageGrab
     except ImportError:
-        print('Instala primeiro a dependência: python -m pip install Pillow', file=sys.stderr)
+        print('Install the dependency first: python -m pip install Pillow', file=sys.stderr)
         return 1
 
     if sys.platform != 'win32':
-        print('Este script foi preparado para capturar todos os ecrãs no Windows.', file=sys.stderr)
+        print('This script is designed to capture all screens on Windows.', file=sys.stderr)
         return 1
 
     try:
-        args.pasta.mkdir(parents=True, exist_ok=True)
-        print(f'Capturas em: {args.pasta.resolve()}')
-        print('A captura começa agora e repete-se a cada 2 minutos. Para terminar, carrega em Ctrl+C.')
+        args.folder.mkdir(parents=True, exist_ok=True)
+        print(f'Screenshots in: {args.folder.resolve()}')
+        print('Capture starts now and repeats every 2 minutes. Press Ctrl+C to stop.')
         while True:
-            nome = datetime.now().strftime('captura_%Y-%m-%d_%H-%M-%S_%f.png')
-            caminho = args.pasta / nome
-            with ImageGrab.grab(all_screens=True) as imagem:
-                imagem.save(caminho)
-            print(f'Guardada: {caminho}', flush=True)
+            name = datetime.now().strftime('capture_%Y-%m-%d_%H-%M-%S_%f.png')
+            path = args.folder / name
+            with ImageGrab.grab(all_screens=True) as image:
+                image.save(path)
+            print(f'Saved: {path}', flush=True)
             time.sleep(120)
     except KeyboardInterrupt:
-        print('\nCapturas terminadas.')
+        print('\nCapture finished.')
         return 0
-    except OSError as erro:
-        print(f'Não foi possível criar ou guardar a captura: {erro}', file=sys.stderr)
+    except OSError as error:
+        print(f'Could not create or save the screenshot: {error}', file=sys.stderr)
         return 1
 
 

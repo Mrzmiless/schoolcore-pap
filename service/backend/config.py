@@ -1,4 +1,4 @@
-"""Configuração partilhada pelo servidor e pelos comandos."""
+"""Configuration shared by the server and commands."""
 import os
 from urllib.parse import urlsplit
 from dotenv import load_dotenv
@@ -8,7 +8,7 @@ load_dotenv(environment_path())
 
 
 def validate_production_settings():
-    """Recusa configurações inseguras quando o modo de produção é explícito."""
+    """Reject insecure settings when production mode is explicit."""
     if os.getenv('APP_ENV', '').strip().lower() != 'production':
         return
     try:
@@ -19,9 +19,9 @@ def validate_production_settings():
                 or port == 0):
             raise ValueError
     except ValueError:
-        raise RuntimeError('Em produção, APP_ORIGIN tem de ser uma origem HTTPS válida.') from None
+        raise RuntimeError('In production, APP_ORIGIN must be a valid HTTPS origin.') from None
     if os.getenv('COOKIE_SECURE', 'true').strip().lower() != 'true':
-        raise RuntimeError('Em produção, COOKIE_SECURE tem de ser true.')
+        raise RuntimeError('In production, COOKIE_SECURE must be true.')
 
 
 validate_production_settings()

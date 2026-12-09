@@ -1,4 +1,4 @@
-// O gesto atua apenas em páginas da SchoolCore; iframes externos são independentes.
+// The gesture applies only to SchoolCore pages; external iframes are independent.
 (function () {
   const translate = (key) => window.schoolcoreI18n ? window.schoolcoreI18n.t(key) : key;
   const threshold = 80;
@@ -12,7 +12,7 @@
   let label;
 
   function atTop(target) {
-    // Verificar também painéis internos com scroll, não apenas a página inteira.
+    // Also check inner scrollable panels, not just the whole page.
     if ((window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0) > 0) return false;
     let node = target instanceof Element ? target : target.parentElement;
     while (node && node !== document.body && node !== document.documentElement) {
@@ -53,7 +53,7 @@
     if (refreshing) return;
     if (event.touches.length !== 1 || !atTop(event.target)) { reset(); return; }
     const target = event.target instanceof Element ? event.target : event.target.parentElement;
-    // Um toque num formulário não é um pedido secreto para atualizar a página.
+    // A touch on a form is not a secret request to refresh the page.
     if (target && target.closest('input, textarea, select, button, a, [contenteditable="true"], [role="dialog"]')) return;
     startX = event.touches[0].clientX;
     startY = event.touches[0].clientY;
@@ -83,7 +83,7 @@
       if (window.self !== window.top) window.parent.postMessage({ type: 'schoolcore:refresh' }, location.origin);
       else window.location.reload();
     }, 120);
-    // Se a recarga não acontecer, o gesto não pode ficar desativado para sempre.
+    // If the reload does not happen, the gesture must not stay disabled forever.
     window.setTimeout(() => {
       refreshing = false;
       reset();

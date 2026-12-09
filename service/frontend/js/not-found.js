@@ -1,4 +1,4 @@
-// Apenas nomes conhecidos são apresentados a partir do parâmetro do URL.
+// Only known names are displayed from the URL parameter.
 const names = { sinfo: 'School Info', bar: 'Bar', lunch: 'Lunch' };
 const page = new URLSearchParams(location.search).get('page');
 function renderMessage() {

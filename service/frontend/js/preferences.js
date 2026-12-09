@@ -1,4 +1,4 @@
-// Preferências autenticadas: não guardar dados da conta no dispositivo.
+// Authenticated preferences: do not store account data on the device.
 (function () {
   const defaults = { theme: 'normal', navbar_blur: true, motion: 'system', text_size: 'normal', language: 'en' };
   let revision = 0;
@@ -20,7 +20,7 @@
     const preferences = normalize(value);
     current = preferences;
     revision++;
-    // Os atributos são a ponte entre as escolhas da conta e as variáveis CSS.
+    // Attributes bridge the account choices and the CSS variables.
     const root = document.documentElement;
     root.dataset.theme = preferences.theme;
     root.dataset.blur = preferences.navbar_blur ? 'on' : 'off';
@@ -42,7 +42,7 @@
     if (resolveReady) resolveReady(preferences);
     return preferences;
   }
-  // Só aceitamos mensagens da janela-mãe da mesma origem.
+  // Only accept messages from the same-origin parent window.
   window.addEventListener('message', (event) => {
     if (window.parent === window || event.source !== window.parent || event.origin !== window.location.origin ||
         !event.data || event.data.type !== 'schoolcore:preferences') return;
@@ -59,13 +59,13 @@
       .then(value => {
         const preferences = normalize(value);
         failed = false;
-        // Uma resposta lenta não pode apagar uma pré-visualização mais recente.
+        // A slow response must not overwrite a newer preview.
         if (!protectPreview || revision === initialRevision) apply(preferences);
         return markReady(preferences);
       })
       .catch(() => {
-        // A página-mãe pode já ter enviado as preferências atuais; nesse caso não há
-        // motivo para bloquear o formulário só porque este pedido falhou.
+        // The parent page may have already sent the current preferences; in that case there is no
+        // reason to block the form just because this request failed.
         const preferences = normalize(current || defaults);
         failed = !current;
         if (!protectPreview || revision === initialRevision) apply(preferences);
@@ -73,7 +73,7 @@
       });
   }
 
-  // Em iframe, a página principal envia as preferências; evitar um pedido duplicado.
+  // In an iframe, the parent page sends preferences; avoid a duplicate request.
   const ready = embedded
     ? new Promise(resolve => { resolveReady = resolve; })
     : load(true);

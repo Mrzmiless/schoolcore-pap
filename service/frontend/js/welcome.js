@@ -4,7 +4,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Popup para instalar a webapp no telemóvel.
+// Popup for installing the web app on a phone.
 (function () {
   const translate = (key, params) => window.schoolcoreI18n ? window.schoolcoreI18n.t(key, params) : key.replace(/\{(\w+)\}/g, (_, name) => params?.[name] ?? '');
   const overlay = document.getElementById('installOverlay');
@@ -24,7 +24,7 @@ if ('serviceWorker' in navigator) {
       window.navigator.standalone === true;
   }
 
-  // Uma sessão válida vai diretamente para a conta; sem sessão mostramos as boas-vindas.
+  // A valid session goes straight to the account; without a session we show the welcome screen.
   {
     const splash = document.getElementById('startup-splash');
     const message = document.getElementById('startup-message');
@@ -60,7 +60,7 @@ if ('serviceWorker' in navigator) {
   const continueLink = document.querySelector('.continuar');
   if (continueLink) {
     continueLink.addEventListener('click', (event) => {
-      // Usar a transição nativa quando existe; a animação alternativa é opcional.
+      // Use the native transition when available; the fallback animation is optional.
       const crossDocumentTransitions = 'onpageswap' in window && 'onpagereveal' in window &&
         window.CSS && window.CSS.supports('view-transition-name', 'auth-button');
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
@@ -75,7 +75,7 @@ if ('serviceWorker' in navigator) {
     if (event.persisted && document.querySelector('.group-1')) document.querySelector('.group-1').classList.remove('is-leaving');
   });
 
-  // A verificação de sessão e a transição de entrada não dependem do popup de instalação.
+  // Session checking and the entry transition do not depend on the install popup.
   if (!overlay) return;
 
   function getPlatform() {
@@ -87,7 +87,7 @@ if ('serviceWorker' in navigator) {
     return 'desktop';
   }
 
-  // No iOS só o Safari permite "Adicionar ao ecrã principal".
+  // On iOS, only Safari allows "Add to Home Screen".
   function isIOSSafari() {
     const ua = navigator.userAgent || '';
     return !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua);
@@ -170,15 +170,15 @@ if ('serviceWorker' in navigator) {
           return;
         }
       } catch (error) {
-        // Se o prompt falhar, mostramos as instruções manuais.
+        // If the prompt fails, show the manual instructions.
       }
-      // O utilizador recusou: o popup mantém-se e passam a aparecer os passos manuais.
+      // The user declined: the popup stays and the manual steps appear.
       render();
     }
   });
 
   window.addEventListener('beforeinstallprompt', (event) => {
-    // Guardar o convite do navegador para o botão de instalação o poder usar depois.
+    // Store the browser prompt so the install button can use it later.
     event.preventDefault();
     deferredPrompt = event;
     if (shown) render();

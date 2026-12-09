@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./images/Icon 192x192.png">
   <link rel="icon" type="image/png" href="./images/Icon 192x192.png">
-  <!-- A letra MuseoModerno é carregada da Google Fonts quando houver Internet. -->
+  <!-- The MuseoModerno font is loaded from Google Fonts when the internet is available. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=MuseoModerno:wght@700&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./assets/css/refresh.css">
 </head>
 <body>
-  <!-- Enquanto verificamos a sessão, o botão de continuar pode ficar de pausa. -->
+  <!-- While we check the session, the continue button may be paused. -->
   <div id="startup-splash" class="startup-splash" hidden role="status" aria-live="polite">
     <img src="./image.png" alt="">
     <p id="startup-message">Logging in…</p>
@@ -35,7 +35,7 @@
     </div>
     <a class="continuar" href="./pages/login/index.html"><span>Continue</span></a>
   </main>
-  <!-- Popup de instalação: o conteúdo muda conforme o dispositivo (Android, iOS ou computador). -->
+  <!-- Install popup: the content changes depending on the device (Android, iOS, or desktop). -->
   <div class="install-overlay" id="installOverlay" hidden>
     <div class="install-card" id="installCard" role="dialog" aria-modal="true" aria-labelledby="installTitle" aria-describedby="installText" tabindex="-1">
       <img class="install-icon" src="./images/Icon 192x192.png" alt="">

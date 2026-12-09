@@ -1,4 +1,4 @@
-"""JSON para os documentos guardados no MySQL, incluindo registos antigos."""
+"""JSON for documents stored in MySQL, including legacy records."""
 import json
 import re
 import secrets
@@ -8,7 +8,7 @@ ID_PATTERN = re.compile(r'^[0-9a-f]{24}$')
 
 
 def new_id():
-    """Cria um identificador aleatório compatível com os IDs já existentes."""
+    """Create a random identifier compatible with existing IDs."""
     return secrets.token_hex(12)
 
 
@@ -18,11 +18,11 @@ def _encode(value):
             value = value.replace(tzinfo=timezone.utc)
         value = value.astimezone(timezone.utc)
         return {'$date': value.isoformat(timespec='milliseconds').replace('+00:00', 'Z')}
-    raise TypeError(f'Tipo não suportado: {type(value).__name__}')
+    raise TypeError(f'Unsupported type: {type(value).__name__}')
 
 
 def _decode(value):
-    # Os registos migrados podem conter identificadores e datas em objetos especiais.
+    # Migrated records may contain identifiers and dates in special objects.
     if set(value) == {'$oid'} and isinstance(value['$oid'], str) and ID_PATTERN.fullmatch(value['$oid']):
         return value['$oid']
     if set(value) == {'$date'}:

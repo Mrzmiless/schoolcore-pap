@@ -44,12 +44,12 @@
       const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, document.baseURI);
       isApi = url.origin === window.location.origin && url.pathname.startsWith('/api/');
     } catch (error) {
-      // Entradas inválidas continuam a falhar como falhariam no fetch nativo.
+      // Invalid inputs still fail as they would with native fetch.
       return originalFetch.call(this, input, init);
     }
     try {
       const response = await originalFetch.call(this, input, init);
-      // A notificação é informativa; quem chamou fetch continua a receber a resposta original.
+      // The notification is informational; the caller of fetch still receives the original response.
       if (isApi && response.status >= 500) {
         showNotice('The server is unavailable or encountered an error. Please try again later.');
       } else if (isApi && response.ok && notice) {
@@ -110,7 +110,7 @@
   window.schoolcoreLoading = {
     show(message = 'Loading…') {
       if (!overlay) createOverlay();
-      // Identifica esta operação para uma anterior não esconder o ecrã por engano.
+      // Identify this operation so an earlier one does not hide the screen by mistake.
       generation++;
       startedAt = Date.now();
       previousFocus = document.activeElement;

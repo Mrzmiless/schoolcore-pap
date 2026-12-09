@@ -12,7 +12,7 @@ main { width: min(100%, 560px); margin: 0 auto; padding: 24px 16px calc(112px + 
 .navigation [aria-current="page"] { background: var(--sc-nav-active); }
 .navigation button:disabled, .navigation button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 a:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; }
-/* Dentro da Home, o cabeçalho e a navegação já pertencem à página principal. */
+/* Inside Home, the header and navigation already belong to the parent page. */
 .embedded .topbar, .embedded .navigation { display: none; }
 .embedded main { padding: 24px 16px 100px; }
 #status { min-height: 1.5em; margin: 0 0 8px; color: var(--sc-text); }
@@ -43,7 +43,7 @@ a:focus-visible { outline: 3px solid var(--sc-focus); outline-offset: 2px; }
 .reveal svg { width: 21px; height: 21px; }
 .reveal[aria-pressed="true"] .reveal-slash { display: none; }
 .private-field { display: inline; overflow-wrap: anywhere; }
-/* O placeholder é visual; os valores reais são inseridos pelo JavaScript ao revelar. */
+/* The placeholder is visual; real values are inserted by JavaScript when revealed. */
 .private-placeholder { display: inline-block; filter: blur(5px); user-select: none; }
 .private-value { display: none; }
 .private-field[data-state="revealed"] .private-placeholder, .private-field[data-state="concealing"] .private-placeholder { display: none; }

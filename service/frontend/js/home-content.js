@@ -1,4 +1,4 @@
-// Página inicial e publicações. O conteúdo das publicações é sempre texto, nunca HTML.
+// Home page and posts. Post content is always text, never HTML.
 (function () {
   const $ = id => document.getElementById(id);
   const t = (key, params) => window.schoolcoreI18n ? window.schoolcoreI18n.t(key, params) : key.replace(/\{(\w+)\}/g, (_, name) => params?.[name] ?? '');
@@ -49,7 +49,7 @@
       const card = document.createElement('article');
       card.className = 'home-card post-card';
       const title = document.createElement('h3');
-      // Publicações são texto, não HTML: nada de truques mágicos no título.
+      // Posts are text, not HTML: no magic tricks in the title.
       title.textContent = post.title;
       const meta = document.createElement('p');
       meta.className = 'post-meta';
@@ -68,7 +68,7 @@
     $('post-form-status').textContent = formMessage ? t(formMessage) : '';
   }
   async function loadLatest() {
-    // Respostas antigas não devem substituir uma publicação mais recente.
+    // Old responses must not replace a newer post.
     const generation = ++latestGeneration;
     latestState = 'loading';
     renderLatest();
@@ -94,14 +94,14 @@
     listState = 'loading';
     renderPosts();
     try {
-      // Compatibilidade com servidores antigos que ainda devolvem apenas has_more.
+      // Compatibility with old servers that still return only has_more.
       const query = nextCursor ? '&cursor=' + encodeURIComponent(nextCursor) : offset ? '&offset=' + offset : '';
       const response = await fetch('../../api/posts?limit=20' + query, { cache: 'no-store' });
       if (authRedirect(response)) return;
       if (!response.ok) throw new Error('posts unavailable');
       const data = await response.json();
       if (generation !== listGeneration) return;
-      // Evita duplicados se a lista mudar enquanto se carregam mais páginas.
+      // Avoid duplicates if the list changes while loading more pages.
       const known = new Set(posts.map(post => post.id));
       posts.push(...data.posts.filter(post => !known.has(post.id)));
       nextCursor = data.next_cursor;
@@ -191,7 +191,7 @@
       label.textContent = weekdayFormatter.format(new Date(2024, 0, 1 + i));
       weekdays.appendChild(label);
     }
-    // JavaScript começa ao domingo; o calendário começa à segunda. A semana tem regras.
+    // JavaScript starts on Sunday; the calendar starts on Monday. The week has rules.
     const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
     const lastDate = new Date(year, month + 1, 0).getDate();
     for (let i = 0; i < firstDay; i++) days.appendChild(document.createElement('span'));
