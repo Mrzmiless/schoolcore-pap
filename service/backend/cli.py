@@ -14,6 +14,7 @@ from .errors import DatabaseError, DuplicateKeyError
 
 
 def main(argv=None):
+    print(f"ISTO FUNCIONA AAAAAAAAAAA\n")
     parser = argparse.ArgumentParser(description='SchoolCore')
     parser.add_argument('command', choices=['serve', 'create-user', 'init-db'], nargs='?', default='serve')
     args = parser.parse_args(argv)
