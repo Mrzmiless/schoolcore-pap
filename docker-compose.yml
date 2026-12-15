@@ -1,0 +1,59 @@
+services:
+  schoolcore:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: schoolcore:prod
+    container_name: schoolcore
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: ./service/config/.env
+        required: false
+    environment:
+      # Sensible defaults; override in service/config/.env
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      APP_ENV: "production"
+      SQLITE_PATH: "database/schoolcore.db"
+    volumes:
+      # Persist database and config (create service/config/.env from config/.env.example)
+      - schoolcore-db:/app/database
+      - ./service/config:/app/config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client,sys; c=http.client.HTTPConnection('127.0.0.1',8080,timeout=3); c.request('GET','/'); r=c.getresponse(); sys.exit(0 if r.status < 500 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  schoolcore-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: schoolcore:dev
+    container_name: schoolcore-dev
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: ./service/config/.env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      APP_ENV: "development"
+      COOKIE_SECURE: "false"
+      SQLITE_PATH: "database/schoolcore.db"
+    volumes:
+      # Bind-mount source for live reload; keep dev DB in a named volume
+      - ./service:/app
+      - schoolcore-db-dev:/app/database
+    command: ["python", "-m", "uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8080", "--reload"]
+    profiles: ["dev"]
+
+volumes:
+  schoolcore-db:
+  schoolcore-db-dev:

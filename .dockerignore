@@ -1,0 +1,51 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Local env/secrets and data (mounted at runtime)
+service/.env
+service/config/.env
+service/database/*.db
+service/database/*.db-shm
+service/database/*.db-wal
+service/database/*.sqlite
+service/database/*.sqlite3
+
+# Tests / tooling caches
+node_modules/
+service/__pycache__/
+service/**/__pycache__/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Docs/screenshots not needed in image
+screenshots.py
+docs/
+README.md
+LICENSE
